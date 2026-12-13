@@ -1,5 +1,5 @@
 // Кешує застосунок, щоб він відкривався й без інтернету. Запити до Google-скрипта не кешуються.
-const CACHE = 'komunalka-v4';
+const CACHE = 'komunalka-v5';
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'reminders.ics'])).then(() => self.skipWaiting()));

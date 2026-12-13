@@ -5,9 +5,13 @@
   --good: #4ADE80; --warn: #F5A524; --bad: #F87171;
   --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px);
   --radius: 22px;
+  --tabbar-h: 62px;
+  --tabbar-y: max(calc(var(--safe-bottom) - 14px), 8px); /* панель низько, як у плеєрі медитацій: заходить у зону смужки «додому» */
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; background: var(--bg); color: var(--text); }
+/* На iOS (застосунок з головного екрана) коротка сторінка інакше лишає внизу смугу без фону */
+body { min-height: 100vh; min-height: 100lvh; }
 body { font: 15px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; overscroll-behavior-y: none; }
 button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0; }
 input { font: inherit; }
@@ -15,14 +19,14 @@ a { color: var(--accent); }
 svg { flex: none; }
 
 /* Фон: повільні кольорові «північні сяйва» */
-.aurora { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.aurora { position: fixed; left: 0; right: 0; top: 0; height: 100lvh; min-height: 100vh; z-index: 0; overflow: hidden; pointer-events: none; }
 .aurora i { position: absolute; width: 70vmax; height: 70vmax; border-radius: 50%; filter: blur(80px); opacity: .22; will-change: transform; }
 .aurora i:nth-child(1) { background: #4F5BFF; top: -35vmax; left: -25vmax; }
 .aurora i:nth-child(2) { background: #8A4FFF; top: -20vmax; right: -40vmax; opacity: .16; }
 .aurora i:nth-child(3) { background: #FF7A6B; bottom: -50vmax; left: -10vmax; opacity: .08; }
 
 #root { position: relative; z-index: 1; }
-.screen { padding: calc(var(--safe-top) + 14px) 16px calc(var(--safe-bottom) + 110px); max-width: 640px; margin: 0 auto; }
+.screen { padding: calc(var(--safe-top) + 14px) 16px calc(var(--tabbar-y) + var(--tabbar-h) + 40px); max-width: 640px; margin: 0 auto; }
 
 .head { display: flex; align-items: center; gap: 12px; margin: 6px 0 18px; }
 .head h1 { font-size: 32px; font-weight: 700; margin: 0; letter-spacing: -.6px; }
@@ -98,22 +102,22 @@ svg { flex: none; }
 .minibars { display: flex; gap: 3px; height: 4px; margin-top: 8px; border-radius: 9px; overflow: hidden; }
 .minibars div { height: 100%; border-radius: 9px; }
 
-.fab { position: fixed; right: max(18px, calc(50vw - 302px)); bottom: calc(var(--safe-bottom) + 96px); height: 56px; padding: 0 22px 0 18px; border-radius: 18px;
+.fab { position: fixed; right: max(18px, calc(50vw - 302px)); bottom: calc(var(--tabbar-y) + var(--tabbar-h) + 14px); height: 56px; padding: 0 22px 0 18px; border-radius: 18px;
   background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #0B0D12; font-weight: 650; display: flex; align-items: center; gap: 8px; z-index: 15;
   box-shadow: 0 14px 34px -8px rgba(140,155,255,.65); }
 .fab svg { width: 22px; height: 22px; }
 
 /* Нижня панель */
-.nav-wrap { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; padding: 0 12px calc(var(--safe-bottom) + 10px); pointer-events: none; }
-nav { pointer-events: auto; max-width: 480px; margin: 0 auto; display: flex; padding: 6px; border-radius: 26px;
+.nav-wrap { position: fixed; left: 16px; right: 16px; bottom: var(--tabbar-y); z-index: 10; pointer-events: none; }
+nav { pointer-events: auto; max-width: 480px; height: var(--tabbar-h); margin: 0 auto; display: flex; padding: 5px; gap: 2px; border-radius: 31px;
   background: rgba(22,26,36,.72); -webkit-backdrop-filter: blur(24px) saturate(160%); backdrop-filter: blur(24px) saturate(160%);
   border: 1px solid rgba(255,255,255,.09); box-shadow: 0 20px 40px -12px rgba(0,0,0,.6); }
-nav button { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; color: var(--faint); font-size: 10.5px; padding: 7px 0 6px; border-radius: 20px; }
+nav button { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; color: var(--faint); font-size: 10.5px; justify-content: center; border-radius: 26px; }
 nav button span, nav button svg { position: relative; z-index: 1; }
 nav button svg { width: 23px; height: 23px; }
 nav button.on { color: var(--text); }
 nav button.on svg { color: var(--accent); }
-nav .nav-pill { position: absolute; inset: 0; border-radius: 20px; background: rgba(255,255,255,.09); }
+nav .nav-pill { position: absolute; inset: 0; border-radius: 26px; background: rgba(255,255,255,.09); }
 
 /* Форми */
 .backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 19; }
@@ -150,7 +154,7 @@ nav .nav-pill { position: absolute; inset: 0; border-radius: 20px; background: r
 .tile .pct { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .section-title { font-size: 18px; font-weight: 650; margin: 26px 0 2px; }
 
-.toast { position: fixed; left: 0; right: 0; margin: 0 auto; width: max-content; max-width: calc(100vw - 32px); bottom: calc(var(--safe-bottom) + 100px);
+.toast { position: fixed; left: 0; right: 0; margin: 0 auto; width: max-content; max-width: calc(100vw - 32px); bottom: calc(var(--tabbar-y) + var(--tabbar-h) + 18px);
   background: rgba(38,44,58,.92); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
   border: 1px solid rgba(255,255,255,.12); border-radius: 22px; padding: 11px 18px; font-size: 14px; z-index: 30; pointer-events: none; display: flex; gap: 8px; align-items: center; }
 .toast svg { width: 18px; height: 18px; color: var(--good); }
