@@ -28,3 +28,46 @@ export function Icon({ n, color, size, style }) {
     </svg>
   );
 }
+
+// ---------- Іконки нижньої панелі ----------
+// Лінійні, у стилі iOS. На активній вкладці внутрішня частина заливається кольором і з'являється пружно.
+const NAV = {
+  // Місячний — календар з виділеним днем
+  month: on => <>
+    <rect x="3.5" y="5" width="17" height="15.5" rx="3.5" fill={on ? 'currentColor' : 'none'} fillOpacity=".18" />
+    <path d="M3.5 10h17M8 3v4M16 3v4" />
+    <rect x="13" y="13" width="4" height="4" rx="1.2" fill="currentColor" stroke="none" />
+  </>,
+  // Річний — стовпчики, що ростуть
+  year: on => <>
+    <rect x="3.5" y="13" width="4" height="7.5" rx="1.6" fill={on ? 'currentColor' : 'none'} fillOpacity=".35" />
+    <rect x="10" y="8.5" width="4" height="12" rx="1.6" fill={on ? 'currentColor' : 'none'} fillOpacity=".6" />
+    <rect x="16.5" y="4" width="4" height="16.5" rx="1.6" fill={on ? 'currentColor' : 'none'} />
+  </>,
+  // Показники — лічильник зі стрілкою
+  meter: on => <>
+    <path d="M4.2 17.5a8.5 8.5 0 1 1 15.6 0Z" fill={on ? 'currentColor' : 'none'} fillOpacity=".18" />
+    <path d="M12 14.5 16 9.5" />
+    <circle cx="12" cy="14.5" r="1.6" fill="currentColor" stroke="none" />
+    <path d="M7.5 12h.01M12 7.8h.01M16.5 12h.01" strokeWidth="2.4" />
+  </>,
+  // Розрахунки — гаманець
+  wallet: on => <>
+    <path d="M4 8.5V7a2.5 2.5 0 0 1 2.5-2.5h9.5a1.5 1.5 0 0 1 1.5 1.5v2.5" />
+    <rect x="3.5" y="8.5" width="17" height="11.5" rx="3" fill={on ? 'currentColor' : 'none'} fillOpacity=".18" />
+    <path d="M20.5 12.5h-3.5a1.75 1.75 0 0 0 0 3.5h3.5" />
+  </>,
+  // Налаштування — шестерня, як в iOS
+  gear: on => <>
+    <path d="M10.03 4.87 L10.38 2.54 L13.62 2.54 L13.97 4.87 L15.65 5.56 L17.54 4.16 L19.84 6.46 L18.44 8.35 L19.13 10.03 L21.46 10.38 L21.46 13.62 L19.13 13.97 L18.44 15.65 L19.84 17.54 L17.54 19.84 L15.65 18.44 L13.97 19.13 L13.62 21.46 L10.38 21.46 L10.03 19.13 L8.35 18.44 L6.46 19.84 L4.16 17.54 L5.56 15.65 L4.87 13.97 L2.54 13.62 L2.54 10.38 L4.87 10.03 L5.56 8.35 L4.16 6.46 L6.46 4.16 L8.35 5.56Z" fill={on ? 'currentColor' : 'none'} fillOpacity=".18" />
+    <circle cx="12" cy="12" r="3" fill={on ? 'currentColor' : 'none'} />
+  </>,
+};
+
+export function NavIcon({ n, on }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {NAV[n](on)}
+    </svg>
+  );
+}

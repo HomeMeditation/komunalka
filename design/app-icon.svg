@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#36383D"/><stop offset="1" stop-color="#131416"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="512" cy="600" r="420" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FF8A2B" stop-opacity=".30"/><stop offset="1" stop-color="#FF8A2B" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="or" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFB561"/><stop offset="1" stop-color="#FF7417"/>
+    </linearGradient>
+    <filter id="sh" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#000" flood-opacity=".45"/>
+    </filter>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <rect width="1024" height="1024" fill="url(#glow)"/>
+  <g filter="url(#sh)">
+    <path d="M512 268 L770 492 L712 492 L712 722 Q712 768 666 768 L358 768 Q312 768 312 722 L312 492 L254 492 Z"
+      fill="url(#or)" stroke="url(#or)" stroke-width="44" stroke-linejoin="round"/>
+  </g>
+  <path d="M512 262 L770 486" stroke="#fff" stroke-opacity=".28" stroke-width="10" stroke-linecap="round" fill="none"/>
+  <path d="M548 468 L428 636 L506 636 L478 742 L604 562 L524 562 Z" fill="#1A1B1E" stroke="#1A1B1E" stroke-width="14" stroke-linejoin="round"/>
+</svg>

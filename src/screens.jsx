@@ -52,18 +52,18 @@ const Empty = ({ go }) => (
   </Item>
 );
 
-const Kpi = ({ label, value, sub, color }) => (
-  <Item>
-    <div className="muted small ellipsis">{label}</div>
-    <div className="kpi-val" style={{ color }}><AnimatedNumber value={value} /></div>
-    <div className="kpi-sub faint ellipsis">{sub}</div>
-  </Item>
+const Kpi = ({ label, value, sub, color, format, as: Box = Item }) => (
+  <Box className="card">
+    <div className="muted small">{label}</div>
+    <div className="kpi-val" style={{ color }}><AnimatedNumber value={value} format={format} /></div>
+    <div className="kpi-sub faint">{sub}</div>
+  </Box>
 );
 
 export function Overview({ go }) {
   const rs = C.rows(), st = C.stats(rs);
   const sub = C.syncText() || (st ? 'Показники від ' + dmy(st.last.r.date) : '');
-  const head = <Head title="Місячний" sub={sub} subColor={subColor()}><SyncButton goSettings={() => go('settings')} /></Head>;
+  const head = <Head title="Місячний" sub={sub} subColor={subColor()}>{!C.syncConfigured() && <SyncButton goSettings={() => go('settings')} />}</Head>;
   if (!st) return <>{head}<Empty go={go} /></>;
   const m = st.last;
   const delta = st.prev && st.prev.utilities > 0 ? (m.utilities - st.prev.utilities) / st.prev.utilities * 100 : null;
@@ -80,11 +80,11 @@ export function Overview({ go }) {
         initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} transition={{ ...spring, delay: 0.5 }}>
         {delta >= 0 ? '▲' : '▼'} {nf0.format(Math.abs(delta))}% від {MONTHS_GEN[monthIdx(st.prev.period)]}
       </motion.span>}
-      <div style={{ marginTop: 14 }}><Breakdown m={m} noTotal /></div>
+      <div style={{ marginTop: 14 }}><Breakdown m={m} /></div>
     </Item>
     <motion.div className="kpis" variants={{ show: { transition: { staggerChildren: 0.06 } } }}>
-      <Kpi label={'Прогноз · ' + MONTHS_SHORT[monthIdx(st.next.period)]} value={st.next.utilities} sub={st.next.basis} />
       <Kpi label="Середнє за 12 міс." value={st.avg12} sub={`${num(st.avgKwh12, 0)} кВт·год · ${num(st.avgWater12, 1)} м³`} />
+      <Kpi label="За місяць" value={m.utilities} sub={`${monthName(m.period).toLowerCase()} · без оренди`} />
     </motion.div>
   </>;
 }
@@ -116,7 +116,15 @@ export function Yearly({ go }) {
       <h3>По роках</h3>
       <div className="hint">Торкніться стовпчика року, щоб побачити розбивку</div>
       <Chart rows={C.yearRows(rs)} keyOf={y => y.year} label={y => y.year} title={y => `${y.year} · ${y.count} міс`}
-        extra={y => <Line label="У середньому за місяць" value={money(y.utilities / y.count)} />} />
+        extra={y => <>
+          <Line label="У середньому за місяць" value={money(y.utilities / y.count)} />
+          <div className="kpis" style={{ marginTop: 12, marginBottom: 0 }}>
+            <Kpi as="div" label={<><span className="dot" style={{ background: 'var(--light)' }} />Світло · середнє</>} value={y.kwh / y.count}
+              format={v => num(v, 0) + ' кВт·год'} sub={`на місяць · за рік ${num(y.kwh, 0)} кВт·год`} />
+            <Kpi as="div" label={<><span className="dot" style={{ background: 'var(--water)' }} />Вода · середнє</>} value={y.waterM3 / y.count}
+              format={v => num(v, 1) + ' м³'} sub={`на місяць · за рік ${num(y.waterM3, 0)} м³`} />
+          </div>
+        </>} />
       <div className="faint tiny" style={{ marginTop: 10 }}>Місяці з позначкою «не враховувати» сюди не входять.</div>
     </Item>}
   </>;
