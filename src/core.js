@@ -60,7 +60,8 @@ const KEY = 'komunalka.records', SKEY = 'komunalka.settings';
 const hasLS = typeof localStorage !== 'undefined';
 
 export let db = { readings: {}, tariffs: {}, settlements: {}, heating: { share: DEFAULT_SHARE.slice(), updatedAt: 0 } };
-export const settings = { url: '', token: '', lastSync: 0 };
+// showSettlements — показувати вкладку «Розрахунки» (налаштування лише цього пристрою).
+export const settings = { url: '', token: '', lastSync: 0, showSettlements: true };
 
 export function resetDb() { db = { readings: {}, tariffs: {}, settlements: {}, heating: { share: DEFAULT_SHARE.slice(), updatedAt: 0 } }; }
 
@@ -254,4 +255,23 @@ export function saveSync(url, token) {
   emit();
   if (syncConfigured()) sync();
   return syncConfigured();
+}
+
+export function setPref(key, value) {
+  settings[key] = value;
+  saveSettings();
+  emit();
+}
+
+// Підсумки по роках у тому самому вигляді, що й місяць (для діаграми «По роках»).
+// Лише складає вже пораховані суми місяців; місяці «не враховувати» не входять, як і в stats().years.
+export function yearRows(rs) {
+  const by = {};
+  rs.filter(m => !m.exclude).forEach(m => {
+    const y = m.period.slice(0, 4);
+    const t = by[y] || (by[y] = { year: y, count: 0, waterM3: 0, kwhDay: 0, kwhNight: 0, kwh: 0, waterCost: 0, lightCost: 0, osbb: 0, heating: 0, utilities: 0, rent: 0, withRent: 0 });
+    t.count++;
+    for (const k of ['waterM3', 'kwhDay', 'kwhNight', 'kwh', 'waterCost', 'lightCost', 'osbb', 'heating', 'utilities', 'rent', 'withRent']) t[k] += m[k];
+  });
+  return Object.keys(by).sort().map(y => { const t = by[y]; for (const k of ['waterCost', 'lightCost', 'osbb', 'heating', 'utilities', 'rent', 'withRent']) t[k] = r2(t[k]); return t; });
 }

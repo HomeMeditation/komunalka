@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { MONTHS_SHORT, monthIdx, monthName, num } from './core.js';
+import { MONTHS_SHORT, monthIdx, monthName, num, nf0 } from './core.js';
 import { Breakdown, soft, spring } from './ui.jsx';
 
 const PARTS = [['waterCost', '--water'], ['lightCost', '--light'], ['osbb', '--osbb'], ['heating', '--heat']];
 
 // Стовпчаста діаграма: стовпчики виростають пружно, вибраний можна «вести» пальцем по діаграмі.
-export function Chart({ rows }) {
+// За замовчуванням — місяці; для років передаються keyOf / label / title / extra.
+const monthDefaults = { keyOf: r => r.period, label: r => MONTHS_SHORT[monthIdx(r.period)], title: r => monthName(r.period), extra: () => null };
+export function Chart({ rows, keyOf = monthDefaults.keyOf, label = monthDefaults.label, title = monthDefaults.title, extra = monthDefaults.extra }) {
   const box = useRef(null);
   const [W, setW] = useState(320);
   const [sel, setSel] = useState(rows.length - 1);
@@ -45,7 +47,7 @@ export function Chart({ rows }) {
           onPointerUp={() => { dragging.current = false; }} onPointerLeave={() => { dragging.current = false; }}>
           <defs>
             <linearGradient id="selg" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="rgba(140,155,255,.0)" /><stop offset="1" stopColor="rgba(140,155,255,.18)" />
+              <stop offset="0" stopColor="rgba(255,138,43,0)" /><stop offset="1" stopColor="rgba(255,138,43,.16)" />
             </linearGradient>
           </defs>
           {Array.from({ length: lines + 1 }, (_, i) => {
@@ -60,7 +62,7 @@ export function Chart({ rows }) {
           {rows.map((r, i) => {
             const x = axis + slot * i + (slot - bw) / 2;
             let y = h;
-            return <g key={r.period}>
+            return <g key={keyOf(r)}>
               {PARTS.map(([k, c], p) => {
                 const sh = r[k] / top * h;
                 if (sh <= 0.5) return null;
@@ -71,19 +73,29 @@ export function Chart({ rows }) {
                   transition={{ ...soft, delay: i * 0.022 + p * 0.05 }} />;
               })}
               {(rows.length - 1 - i) % every === 0 &&
-                <text className={i === cur ? 'sel' : ''} x={axis + slot * i + slot / 2} y={H - 3} textAnchor="middle">{MONTHS_SHORT[monthIdx(r.period)]}</text>}
+                <text className={i === cur ? 'sel' : ''} x={axis + slot * i + slot / 2} y={H - 3} textAnchor="middle">{label(r)}</text>}
             </g>;
           })}
+          {m && (() => {
+            // Підказка з сумою їде над вибраним стовпчиком.
+            const t = nf0.format(m.utilities) + ' ₴', tw = t.length * 6.4 + 14;
+            const cx = Math.min(Math.max(axis + slot * cur + slot / 2, axis + tw / 2), W - tw / 2);
+            const cy = Math.max(h - m.utilities / top * h - 26, 0);
+            return <motion.g className="tip" initial={false} animate={{ x: cx, y: cy }} transition={spring} style={{ pointerEvents: 'none' }}>
+              <rect x={-tw / 2} y="0" width={tw} height="20" rx="10" />
+              <text x="0" y="14" textAnchor="middle">{t}</text>
+            </motion.g>;
+          })()}
         </svg>
       </div>
       <div style={{ marginTop: 12, position: 'relative', overflow: 'hidden' }}>
         <AnimatePresence mode="popLayout" initial={false} custom={dir.current}>
-          {m && <motion.div key={m.period} custom={dir.current}
+          {m && <motion.div key={keyOf(m)} custom={dir.current}
             variants={{ in: d => ({ opacity: 0, x: d * 40 }), on: { opacity: 1, x: 0 }, out: d => ({ opacity: 0, x: d * -40 }) }}
             initial="in" animate="on" exit="out" transition={spring}>
-            <div className="row"><span className="grow b" style={{ fontSize: 15 }}>{monthName(m.period)}</span>
+            <div className="row"><span className="grow b" style={{ fontSize: 15 }}>{title(m)}</span>
               {m.exclude && <span className="tag warn">не враховується</span>}</div>
-            <div style={{ marginTop: 6 }}><Breakdown m={m} /></div>
+            <div style={{ marginTop: 6 }}><Breakdown m={m} />{extra(m)}</div>
           </motion.div>}
         </AnimatePresence>
       </div>

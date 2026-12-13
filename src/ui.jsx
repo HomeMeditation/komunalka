@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore, useState } from 'react';
 import { motion, animate, useMotionValue, useTransform, AnimatePresence, useDragControls } from 'motion/react';
-import { subscribe, getVersion, money, num } from './core.js';
+import { subscribe, getVersion, money, num, r2 } from './core.js';
 import { Icon } from './icons.jsx';
 
 // Перемальовує компонент після кожної зміни даних (див. core.js → subscribe).
@@ -14,7 +14,7 @@ export const soft = { type: 'spring', stiffness: 220, damping: 26 };
 // Екран: діти з'являються по черзі.
 export const screenV = {
   hidden: d => ({ opacity: 0, x: d * 28 }),
-  show: { opacity: 1, x: 0, transition: { ...soft, staggerChildren: 0.055, delayChildren: 0.04 } },
+  show: { opacity: 1, x: 0, transition: { ...soft, staggerChildren: 0.04, delayChildren: 0.03 } },
   exit: d => ({ opacity: 0, x: d * -28, transition: { duration: 0.16 } }),
 };
 export const itemV = {
@@ -51,18 +51,24 @@ export function Button({ icon, children, onClick, kind = '', shine, style, href,
   return (
     <Comp className={'btn ' + kind} onClick={onClick} href={href} style={style} whileTap={{ scale: 0.96 }} transition={spring} {...p}>
       {shine && <motion.span className="shine" initial={{ x: '-120%' }} animate={{ x: '120%' }}
-        transition={{ duration: 1.1, delay: 0.6, repeat: Infinity, repeatDelay: 5, ease: 'easeInOut' }} />}
+        transition={{ duration: 1.1, delay: 0.5, ease: 'easeInOut' }} />}
       {icon && <Icon n={icon} />}{children}
     </Comp>
   );
 }
 
+// Іконка змінюється з поворотом і пружним «вискоком» (наприклад, синхронізація → галочка).
 export const IconBtn = ({ n, onClick, className = '', label, spinning }) => (
   <motion.button className={'icon-btn ' + className} onClick={onClick} aria-label={label} whileTap={{ scale: 0.88 }} transition={spring}>
-    <motion.span style={{ display: 'grid' }} animate={spinning ? { rotate: -360 } : { rotate: 0 }}
-      transition={spinning ? { repeat: Infinity, duration: 0.9, ease: 'linear' } : { duration: 0 }}>
-      <Icon n={n} />
-    </motion.span>
+    <AnimatePresence mode="popLayout" initial={false}>
+      <motion.span key={n} style={{ display: 'grid' }} initial={{ scale: 0.3, opacity: 0, rotate: -90 }} animate={{ scale: 1, opacity: 1, rotate: 0 }}
+        exit={{ scale: 0.3, opacity: 0, transition: { duration: 0.12 } }} transition={{ type: 'spring', stiffness: 500, damping: 22 }}>
+        <motion.span style={{ display: 'grid' }} animate={spinning ? { rotate: -360 } : { rotate: 0 }}
+          transition={spinning ? { repeat: Infinity, duration: 0.9, ease: 'linear' } : { duration: 0 }}>
+          <Icon n={n} />
+        </motion.span>
+      </motion.span>
+    </AnimatePresence>
   </motion.button>
 );
 
@@ -81,21 +87,23 @@ export const Line = ({ color = 'transparent', label, value, cls = '' }) => (
   <div className={'line ' + cls}><span className="dot" style={{ background: color }} /><span className="lbl">{label}</span><span className="val">{value}</span></div>
 );
 
-export const Totals = ({ m }) => <>
-  <Line label="Разом" value={money(m.utilities)} cls="total" />
+export const Totals = ({ m, noTotal }) => <>
+  {!noTotal && <Line label="Разом" value={money(m.utilities)} cls="total" />}
   <Line label="Оренда" value={<span className="muted">{money(m.rent)}</span>} />
   <Line label="Разом з орендою" value={money(m.withRent)} cls="total accent" />
 </>;
 
 export const PARTS = [['waterCost', 'var(--water)', 'Вода'], ['lightCost', 'var(--light)', 'Світло'], ['osbb', 'var(--osbb)', 'ОСББ'], ['heating', 'var(--heat)', 'Опалення']];
 
-export const Breakdown = ({ m }) => <>
+// Вода і світло — за лічильниками (точні суми), ОСББ і опалення — прогноз. Тому підсумок «вода + світло» окремо.
+export const Breakdown = ({ m, noTotal }) => <>
   <Line color="var(--water)" label={`Вода · ${num(m.waterM3, 0)} м³`} value={money(m.waterCost)} />
   <Line color="var(--light)" label={`Світло · ${num(m.kwhDay, 0)} + ${num(m.kwhNight, 0)} кВт·год`} value={money(m.lightCost)} />
+  <Line label="Разом вода + світло" value={money(r2(m.waterCost + m.lightCost))} cls="sub" />
   <Line color="var(--osbb)" label="ОСББ (прогноз)" value={money(m.osbb)} />
   <Line color="var(--heat)" label="Опалення (прогноз)" value={money(m.heating)} />
   <div className="sep" />
-  <Totals m={m} />
+  <Totals m={m} noTotal={noTotal} />
 </>;
 
 // Кольорова смужка-розбивка: частки води, світла, ОСББ, опалення.
@@ -161,7 +169,10 @@ export function Toaster() {
   return (
     <AnimatePresence>
       {m && <motion.div key={m.k} className="toast" initial={{ opacity: 0, y: 30, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }}
-        exit={{ opacity: 0, y: 20, scale: 0.95 }} transition={spring}><Icon n="check" />{m.t}</motion.div>}
+        exit={{ opacity: 0, y: 20, scale: 0.95, transition: { duration: 0.15 } }} transition={spring}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <motion.path d="M5 12.5l4.5 4.5L19 7.5" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.35, delay: 0.12, ease: 'easeOut' }} />
+        </svg>{m.t}</motion.div>}
     </AnimatePresence>
   );
 }
