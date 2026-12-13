@@ -63,10 +63,7 @@ export const IconBtn = ({ n, onClick, className = '', label, spinning }) => (
     <AnimatePresence mode="popLayout" initial={false}>
       <motion.span key={n} style={{ display: 'grid' }} initial={{ scale: 0.3, opacity: 0, rotate: -90 }} animate={{ scale: 1, opacity: 1, rotate: 0 }}
         exit={{ scale: 0.3, opacity: 0, transition: { duration: 0.12 } }} transition={{ type: 'spring', stiffness: 500, damping: 22 }}>
-        <motion.span style={{ display: 'grid' }} animate={spinning ? { rotate: -360 } : { rotate: 0 }}
-          transition={spinning ? { repeat: Infinity, duration: 0.9, ease: 'linear' } : { duration: 0 }}>
-          <Icon n={n} />
-        </motion.span>
+        <span className={spinning ? 'spin' : ''} style={{ display: 'grid' }}><Icon n={n} /></span>
       </motion.span>
     </AnimatePresence>
   </motion.button>

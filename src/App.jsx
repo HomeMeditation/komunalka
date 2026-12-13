@@ -152,7 +152,7 @@ export default function App() {
     await C.sync();
     // Якщо синхронізація вже йшла, чекаємо, поки вона закінчиться.
     while (C.syncState.s === 'run') await new Promise(r => setTimeout(r, 150));
-    await new Promise(r => setTimeout(r, Math.max(0, 600 - (Date.now() - t0)))); // щоб обертання було помітне
+    await new Promise(r => setTimeout(r, Math.max(0, 1200 - (Date.now() - t0)))); // щоб обертання було помітне
     setPtr(C.syncState.s === 'ok' ? 'ok' : 'err');
     setTimeout(() => setPtr(null), 1300);
   });
@@ -195,7 +195,7 @@ export default function App() {
   useEffect(() => { document.body.style.overflow = sheet ? 'hidden' : ''; }, [sheet]);
 
   const Screen = tabs[idx][3];
-  const fab = tab === 'overview' || tab === 'yearly' || tab === 'readings' ? ['reading', 'Показники'] : tab === 'settlements' ? ['settlement', 'Сума'] : null;
+  const fab = tab === 'readings' ? ['reading', 'Показники'] : tab === 'settlements' ? ['settlement', 'Сума'] : null;
   const [Editor, titleOf] = sheet ? EDITORS[sheet.kind] : [];
 
   return (
@@ -209,7 +209,7 @@ export default function App() {
             <motion.span key={ptr} style={{ display: 'grid' }} initial={{ scale: 0.3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.3, opacity: 0, transition: { duration: 0.1 } }} transition={{ type: 'spring', stiffness: 500, damping: 22 }}>
               {ptr === 'run'
-                ? <motion.span style={{ display: 'grid' }} animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 0.8, ease: 'linear' }}><Icon n="sync" /></motion.span>
+                ? <span className="spin"><Icon n="sync" /></span>
                 : <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <motion.path d={ptr === 'ok' ? 'M5 12.5l4.5 4.5L19 7.5' : 'M7 7l10 10M17 7L7 17'} initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.3, ease: 'easeOut' }} />
                   </svg>}

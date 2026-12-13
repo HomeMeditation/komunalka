@@ -119,10 +119,10 @@ export function Yearly({ go }) {
         extra={y => <>
           <Line label="У середньому за місяць" value={money(y.utilities / y.count)} />
           <div className="kpis" style={{ marginTop: 12, marginBottom: 0 }}>
-            <Kpi as="div" label={<><span className="dot" style={{ background: 'var(--light)' }} />Світло · середнє</>} value={y.kwh / y.count}
-              format={v => num(v, 0) + ' кВт·год'} sub={`на місяць · за рік ${num(y.kwh, 0)} кВт·год`} />
-            <Kpi as="div" label={<><span className="dot" style={{ background: 'var(--water)' }} />Вода · середнє</>} value={y.waterM3 / y.count}
-              format={v => num(v, 1) + ' м³'} sub={`на місяць · за рік ${num(y.waterM3, 0)} м³`} />
+            <Kpi as="div" label={<><span className="dot" style={{ background: 'var(--light)' }} />Світло · середнє на місяць</>} value={y.kwh / y.count}
+              format={v => num(v, 0) + ' кВт·год'} sub={`За рік: ${num(y.kwh, 0)} кВт·год`} />
+            <Kpi as="div" label={<><span className="dot" style={{ background: 'var(--water)' }} />Вода · середнє на місяць</>} value={y.waterM3 / y.count}
+              format={v => num(v, 1) + ' м³'} sub={`За рік: ${num(y.waterM3, 0)} м³`} />
           </div>
         </>} />
       <div className="faint tiny" style={{ marginTop: 10 }}>Місяці з позначкою «не враховувати» сюди не входять.</div>
