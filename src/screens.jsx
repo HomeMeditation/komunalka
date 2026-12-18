@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence, useMotionValue, useSpring, useMotionTemplate } from 'motion/react';
 import * as C from './core.js';
+import * as R from './reminders.js';
 import { money, num, nf0, monthName, monthIdx, dmy, plain, MONTHS, MONTHS_GEN, MONTHS_SHORT } from './core.js';
 import { Icon } from './icons.jsx';
 import { AnimatedNumber, Item, TapCard, Button, IconBtn, Head, Toggle, Breakdown, Line, spring, soft, toast } from './ui.jsx';
@@ -47,7 +48,7 @@ const Empty = ({ go }) => (
   <Item>
     <div className="empty-ic"><Icon n="bolt" /></div>
     <h3 style={{ marginTop: 12 }}>Даних ще немає</h3>
-    <p className="muted">Підключіть синхронізацію з Google Таблицею — і сюди підтягнуться всі показники. Або внесіть перші показники кнопкою внизу.</p>
+    <p className="muted">Підключіть синхронізацію з Google Таблицею — і сюди підтягнуться всі показники. Або внесіть перші показники на вкладці «Показники».</p>
     <Button kind="secondary" onClick={() => go('settings')}>Підключити синхронізацію</Button>
   </Item>
 );
@@ -230,6 +231,36 @@ function SyncCard() {
   );
 }
 
+// Android: сповіщення наприкінці місяця і 1-го числа (див. reminders.js).
+function AndroidReminders() {
+  const [perm, setPerm] = useState(null);
+  useEffect(() => { R.permission().then(setPerm); }, []);
+  const on = R.pref('remind') && perm === 'granted';
+  const toggle = async v => { const ok = await R.setEnabled(v); setPerm(await R.permission()); if (v && !ok) toast('Сповіщення заборонені — дозвольте їх у налаштуваннях Android'); };
+  const TimeRow = ({ k, title, sub }) => (
+    <label className="item">
+      <div className="grow"><div>{title}</div><div className="faint small">{sub}</div></div>
+      <input type="time" className="time-input" value={R.pref(k)} onChange={e => e.target.value && R.setTime(k, e.target.value)} />
+    </label>
+  );
+  return (
+    <Item className="card group">
+      <div className="item">
+        <span className="ic" style={{ color: 'var(--accent)' }}><Icon n="bell" /></span>
+        <div className="grow"><Toggle on={on} onChange={toggle} label="Нагадувати зняти показники" /></div>
+      </div>
+      <AnimatePresence initial={false}>
+        {on && <motion.div key="t" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={soft} style={{ overflow: 'hidden' }}>
+          <TimeRow k="remindEvening" title="Останній день місяця" sub="«Завтра 1-ше число»" />
+          <TimeRow k="remindMorning" title="1-ше число" sub="«Час зняти показники»" />
+          <button className="item muted small" onClick={async () => { if (await R.test()) toast('Приклад прийде за 3 секунди'); }}>Показати приклад сповіщення</button>
+        </motion.div>}
+      </AnimatePresence>
+      {perm === 'denied' && <div className="item faint small">Сповіщення вимкнені для застосунку. Увімкніть їх: Налаштування Android → Застосунки → Комуналка → Сповіщення.</div>}
+    </Item>
+  );
+}
+
 export function Settings({ open }) {
   const ts = C.tariffs().reverse();
   const share = C.db.heating.share;
@@ -243,6 +274,14 @@ export function Settings({ open }) {
       <div className="item">
         <span className="ic"><Icon n="payments" /></span>
         <div className="grow"><Toggle on={C.settings.showSettlements !== false} onChange={v => C.setPref('showSettlements', v)} label="Розрахунки з орендодавцем" /></div>
+      </div>
+      <div className="item">
+        <span className="ic"><Icon n="water" /></span>
+        <div className="grow">Тема</div>
+        {/* Поки одна тема; далі тут з'явиться матова (і, можливо, нові кольори) */}
+        <select className="time-input" value={C.settings.theme || 'glass'} onChange={e => C.setPref('theme', e.target.value)} aria-label="Тема">
+          <option value="glass">Скло</option>
+        </select>
       </div>
     </Item>
 
@@ -279,6 +318,7 @@ export function Settings({ open }) {
     <motion.div variants={{ hidden: { opacity: 0 }, show: { opacity: 1 } }} className="hint" style={{ margin: '8px 4px 0' }}>Торкніться місяця: 0 → 50 → 100%.</motion.div>
 
     <Section>Нагадування</Section>
+    {R.nativeReminders() ? <AndroidReminders /> : <>
     <Item className="card group">
       <a className="item" href={icsHref()} {...(standalone() ? {} : { target: '_blank', rel: 'noopener' })} style={{ color: 'var(--text)', textDecoration: 'none' }}>
         <span className="ic"><Icon n="calendar" /></span>
@@ -289,6 +329,7 @@ export function Settings({ open }) {
         Не відкрилося? Скопіювати адресу для Safari
       </button>
     </Item>
-    <motion.p variants={{ hidden: { opacity: 0 }, show: { opacity: 1 } }} className="faint tiny" style={{ margin: '24px 4px 0' }}>Комуналка 2.1 · дані на пристрої й у вашій Google Таблиці</motion.p>
+    </>}
+    <motion.p variants={{ hidden: { opacity: 0 }, show: { opacity: 1 } }} className="faint tiny" style={{ margin: '24px 4px 0' }}>Комуналка 2.3 · дані на пристрої й у вашій Google Таблиці</motion.p>
   </>;
 }

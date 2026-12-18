@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { MONTHS_SHORT, monthIdx, monthName, num, nf0 } from './core.js';
-import { Breakdown, soft, spring } from './ui.jsx';
+import { Breakdown, soft, spring, useQuiet } from './ui.jsx';
 
 const PARTS = [['waterCost', '--water'], ['lightCost', '--light'], ['osbb', '--osbb'], ['heating', '--heat']];
 
@@ -9,6 +9,7 @@ const PARTS = [['waterCost', '--water'], ['lightCost', '--light'], ['osbb', '--o
 // За замовчуванням — місяці; для років передаються keyOf / label / title / extra.
 const monthDefaults = { keyOf: r => r.period, label: r => MONTHS_SHORT[monthIdx(r.period)], title: r => monthName(r.period), extra: () => null };
 export function Chart({ rows, keyOf = monthDefaults.keyOf, label = monthDefaults.label, title = monthDefaults.title, extra = monthDefaults.extra }) {
+  const quiet = useQuiet();        // вкладку вже бачили — стовпчики одразу на місці
   const box = useRef(null);
   const [W, setW] = useState(320);
   const [sel, setSel] = useState(rows.length - 1);
@@ -68,7 +69,7 @@ export function Chart({ rows, keyOf = monthDefaults.keyOf, label = monthDefaults
                 if (sh <= 0.5) return null;
                 const yy = y - sh; y = yy;
                 return <motion.rect key={k} rx="3" fill={`var(${c})`} opacity={r.exclude ? 0.3 : 1}
-                  initial={{ x, width: bw, y: h, height: 0 }}
+                  initial={quiet ? false : { x, width: bw, y: h, height: 0 }}
                   animate={{ x, width: bw, y: yy, height: Math.max(sh - 2, 1) }}
                   transition={{ ...soft, delay: i * 0.022 + p * 0.05 }} />;
               })}

@@ -5,3 +5,7 @@ dist
 local.properties
 .dev
 .claude
+dist-android
+release
+dist-mac
+src-tauri/target

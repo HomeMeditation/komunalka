@@ -2,11 +2,15 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence, MotionConfig, useMotionValue, useTransform, animate, useScroll, useMotionValueEvent, useVelocity, useSpring } from 'motion/react';
 import * as C from './core.js';
 import { Icon, NavIcon } from './icons.jsx';
-import { useStore, screenV, spring, Sheet, Toaster, Dialog } from './ui.jsx';
+import { useStore, spring, Sheet, Toaster, Dialog, Quiet } from './ui.jsx';
 import { Overview, Yearly, Readings, Settlements, Settings } from './screens.jsx';
 import { ReadingEditor, SettlementEditor, TariffEditor } from './editors.jsx';
+import { initReminders } from './reminders.js';
+import { LiquidLens, glassAllowed } from './LiquidLens.jsx';
+// Glisse вантажимо одразу з застосунком: раніше він догружався окремо, і на мить було видно стару панель.
+import GlisseBar from './GlisseBar.jsx';
 
-const ALL_TABS = [['overview', 'Місячний', 'month', Overview], ['yearly', 'Річний', 'year', Yearly], ['readings', 'Показники', 'meter', Readings], ['settlements', 'Розрахунки', 'wallet', Settlements], ['settings', 'Налаштування', 'gear', Settings]];
+const ALL_TABS = [['overview', 'Місячний', 'month', Overview], ['yearly', 'Річний', 'year', Yearly], ['readings', 'Показники', 'meter', Readings], ['settlements', 'Розрахунки', 'wallet', Settlements], ['settings', 'Профіль', 'gear', Settings]];
 // «Розрахунки» можна сховати в налаштуваннях.
 const visibleTabs = () => ALL_TABS.filter(t => t[0] !== 'settlements' || C.settings.showSettlements !== false);
 const EDITORS = {
@@ -71,6 +75,7 @@ function TabBar({ tabs, tab, go }) {
   const x = useMotionValue(0), w = useMotionValue(0), finger = useMotionValue(-1000);
   const [drag, setDrag] = useState(false);
   const [hover, setHover] = useState(null);
+  const [glass, setGlass] = useState(null);
   const vx = useVelocity(x);
   const stretch = useSpring(useTransform(vx, v => 1 + Math.min(Math.abs(v) / 2600, 0.32)), { stiffness: 500, damping: 30 });
   const squash = useTransform(stretch, v => 1 - (v - 1) * 0.45);
@@ -103,7 +108,11 @@ function TabBar({ tabs, tab, go }) {
     const s = st.current; if (!s.down) return;
     if (!s.moved && Math.abs(e.clientX - s.x0) < 6) return;
     const px = local(e);
-    if (!s.moved) { s.moved = true; setDrag(true); }
+    if (!s.moved) {
+      s.moved = true; setDrag(true);
+      // експеримент «рідке скло»: розмір скла = ширина вкладки під пальцем
+      if (glassAllowed()) { const nw = nav.current.offsetWidth; setGlass({ W: Math.round(Math.min(92, nw / 5 + 8)), H: nav.current.offsetHeight - 10, navW: nw, navH: nav.current.offsetHeight }); }
+    }
     finger.set(px);
     const id = idAt(px);
     if (id !== s.id) { s.id = id; const r = rect(id); r && animate(w, r.w, lensSpring); }
@@ -115,7 +124,7 @@ function TabBar({ tabs, tab, go }) {
     const s = st.current; if (!s.down) return;
     s.down = false;
     const id = s.moved ? s.id : idAt(local(e));
-    setDrag(false); setHover(null); finger.set(-1000);
+    setDrag(false); setHover(null); setGlass(null); finger.set(-1000);
     snap(id);
     if (e.type !== 'pointercancel' || s.moved) go(id);
   };
@@ -126,6 +135,9 @@ function TabBar({ tabs, tab, go }) {
         <motion.div className="nav-lens" style={{ x, width: w }}>
           <motion.div className="nav-lens-in" style={{ scaleX: stretch, scaleY: squash }}>
             <motion.div className={'nav-pill' + (drag ? ' drag' : '')} animate={drag ? { scale: 1.12 } : { scale: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 26 }} />
+            <AnimatePresence>
+              {glass && <LiquidLens key="glass" {...glass} x={x} w={w} tabs={tabs} hover={hover} />}
+            </AnimatePresence>
           </motion.div>
         </motion.div>
         {tabs.map(([id, label, icon]) => (
@@ -173,10 +185,12 @@ export default function App() {
     window.scrollTo({ top: 0 });
     setTab(id);
   };
+  const openRef = useRef(null);
   const open = (kind, item = null) => {
     if (!sheet) history.pushState({ sheet: 1 }, '');
     setSheet({ kind, item, key: Date.now() });
   };
+  openRef.current = open;
   const close = () => {
     if (!sheet) return;
     setSheet(null);
@@ -190,6 +204,7 @@ export default function App() {
     document.addEventListener('visibilitychange', onVis);
     C.sync();
     if (new URLSearchParams(location.search).has('new')) open('reading');
+    initReminders(() => openRef.current('reading')); // Android: торкання сповіщення відкриває форму показників
     return () => { window.removeEventListener('popstate', onPop); document.removeEventListener('visibilitychange', onVis); };
   }, []);
   useEffect(() => { document.body.style.overflow = sheet ? 'hidden' : ''; }, [sheet]);
@@ -217,14 +232,13 @@ export default function App() {
           </AnimatePresence>
         </motion.div>}
       </AnimatePresence>
+      {/* Без data-glisse-backdrop: з ним Glisse у Safari перемальовує копію всієї сторінки, і натискання фрізили (18 довгих кадрів проти 0). */}
       <motion.div className="depth" style={{ y: pageY }}
         animate={sheet ? { scale: 0.93, opacity: 0.55, borderRadius: 26 } : { scale: 1, opacity: 1, borderRadius: 0 }}
         transition={{ type: 'spring', stiffness: 300, damping: 32 }}>
-        <AnimatePresence mode="wait" initial={true} custom={dir.current}>
-          <motion.main key={tab} className="screen" custom={dir.current} variants={screenV} initial="hidden" animate="show" exit="exit">
-            <Screen open={open} go={go} />
-          </motion.main>
-        </AnimatePresence>
+        {/* Сторінки перемикаються миттєво, без зникання й ковзання. Інакше під склом панелі все рухалось, телефон
+            на кожному кадрі заново розмивав і вигинав сторінку під склом, і панель вкладок гальмувала (перевірено на iPhone, 18.12). */}
+        <main key={tab} className="screen"><Quiet.Provider value><Screen open={open} go={go} /></Quiet.Provider></main>
       </motion.div>
 
       <AnimatePresence>
@@ -238,7 +252,10 @@ export default function App() {
         </motion.button>}
       </AnimatePresence>
 
-      <TabBar tabs={tabs} tab={tab} go={go} />
+      {/* Тема «Скло» — панель Glisse. Стара панель без Glisse (TabBar) лишається в коді як основа для майбутньої матової теми. */}
+      {C.settings.theme === 'classic'
+        ? <TabBar tabs={tabs} tab={tab} go={go} />
+        : <GlisseBar tabs={tabs} tab={tab} go={go} />}
 
       <AnimatePresence>
         {sheet && <Sheet key={sheet.key} title={titleOf(sheet.item)} onClose={close}>

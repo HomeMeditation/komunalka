@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore, useState } from 'react';
+import { createContext, useContext, useEffect, useSyncExternalStore, useState } from 'react';
 import { motion, animate, useMotionValue, useTransform, AnimatePresence, useDragControls } from 'motion/react';
 import { subscribe, getVersion, money, num, r2 } from './core.js';
 import { Icon } from './icons.jsx';
@@ -24,8 +24,17 @@ export const itemV = {
 
 // ---------- Числа, що «набігають» ----------
 
+// Сторінки вкладок з'являються миттєво, без анімацій (як в Instagram / Threads): числа одразу повні, графік одразу
+// побудований, без фейду. Будь-яка анімація сторінки під скляною панеллю змушує скло щокадру заново рахувати
+// розмиття — саме в ті кадри, коли пливе лінза, — і панель підгальмовувала. Усю «живість» дає сама панель.
+// Quiet = true вмикає це для вмісту вкладки (App.jsx); поза вкладками (аркуші тощо) числа анімуються як раніше.
+export const Quiet = createContext(false);
+export const useQuiet = () => useContext(Quiet);
+
 export function AnimatedNumber({ value, format = money, duration = 0.9, from = 0 }) {
-  const mv = useMotionValue(from);
+  const quiet = useQuiet();
+  if (quiet) duration = 0;
+  const mv = useMotionValue(quiet ? value : from);
   const text = useTransform(mv, v => format(v));
   useEffect(() => {
     const c = animate(mv, value, { duration, ease: [0.16, 1, 0.3, 1] });

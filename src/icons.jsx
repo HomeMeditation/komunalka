@@ -31,7 +31,7 @@ export function Icon({ n, color, size, style }) {
 
 // ---------- Іконки нижньої панелі ----------
 // Лінійні, у стилі iOS. На активній вкладці внутрішня частина заливається кольором і з'являється пружно.
-const NAV = {
+export const NAV = {
   // Місячний — календар з виділеним днем
   month: on => <>
     <rect x="3.5" y="5" width="17" height="15.5" rx="3.5" fill={on ? 'currentColor' : 'none'} fillOpacity=".18" />

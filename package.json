@@ -7,14 +7,24 @@
     "dev": "vite --host",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node test/parity.mjs"
+    "test": "node test/parity.mjs",
+    "build:android": "vite build --mode android --outDir dist-android",
+    "android": "npm run build:android && cap sync android",
+    "build:mac": "vite build --mode mac --outDir dist-mac",
+    "mac": "tauri build"
   },
   "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/local-notifications": "^9.0.0",
+    "glisse": "1.0.2",
     "motion": "^15.0.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.2.0",
+    "@tauri-apps/cli": "^2.13.1",
     "@vitejs/plugin-react": "^6.3.1",
     "vite": "^8.4.2"
   }

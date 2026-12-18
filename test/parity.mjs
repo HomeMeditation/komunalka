@@ -4,8 +4,8 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import * as core from '../src/core.js';
 
-const OLD_APP = process.env.OLD_APP || '/Users/ihor/Claude/Комуналка для телефону/iPhone/app.js';
-const DATA_XML = process.env.DATA_XML || '/Users/ihor/Claude/Комуналка — дані ПК/data.xml';
+const OLD_APP = process.env.OLD_APP || '/Users/ihor/files/Claude/Комуналка для телефону/iPhone/app.js';
+const DATA_XML = process.env.DATA_XML || '/Users/ihor/files/Claude/Комуналка — дані ПК/data.xml';
 
 // --- data.xml → записи синхронізації ---
 const xml = fs.readFileSync(DATA_XML, 'utf8');
