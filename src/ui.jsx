@@ -91,21 +91,26 @@ export const Line = ({ color = 'transparent', label, value, cls = '' }) => (
   <div className={'line ' + cls}><span className="dot" style={{ background: color }} /><span className="lbl">{label}</span><span className="val">{value}</span></div>
 );
 
+// Тихий підсумок групи: назва ліворуч, сума праворуч у колонці сум (як «вода + світло» на «Місячному»).
+export const Note = ({ label, value }) => <div className="group-note"><span>{label}</span><span>{value}</span></div>;
+
 export const Totals = ({ m, noTotal }) => <>
   {!noTotal && <Line label="Разом" value={money(m.utilities)} cls="total" />}
-  <Line label="Оренда" value={<span className="muted">{money(m.rent)}</span>} />
-  <Line label="Разом з орендою" value={money(m.withRent)} cls="total accent" />
+  {m.rent > 0 && <Note label="з орендою" value={money(m.withRent)} />}
 </>;
 
 export const PARTS = [['waterCost', 'var(--water)', 'Вода'], ['lightCost', 'var(--light)', 'Світло'], ['osbb', 'var(--osbb)', 'ОСББ'], ['heating', 'var(--heat)', 'Опалення']];
 
-// Вода і світло — за лічильниками (точні суми), ОСББ і опалення — прогноз. Тому підсумок «вода + світло» окремо.
+// Розбивка місяця у стилі «квитанції», як на «Місячному»: група «За лічильниками» (точні суми) з тихим
+// підсумком «вода + світло», група «Прогноз» (ОСББ, опалення), далі «Разом» і тихо «з орендою» (18.12).
 export const Breakdown = ({ m, noTotal, noTotals }) => <>
+  <div className="group-title">За лічильниками</div>
   <Line color="var(--water)" label={`Вода · ${num(m.waterM3, 0)} м³`} value={money(m.waterCost)} />
   <Line color="var(--light)" label={`Світло · ${num(m.kwhDay, 0)} + ${num(m.kwhNight, 0)} кВт·год`} value={money(m.lightCost)} />
-  <Line label="Разом вода + світло" value={money(r2(m.waterCost + m.lightCost))} cls="sub" />
-  <Line color="var(--osbb)" label="ОСББ (прогноз)" value={money(m.osbb)} />
-  <Line color="var(--heat)" label="Опалення (прогноз)" value={money(m.heating)} />
+  <Note label="вода + світло" value={money(r2(m.waterCost + m.lightCost))} />
+  <div className="group-title next">Прогноз</div>
+  <Line color="var(--osbb)" label="ОСББ" value={money(m.osbb)} />
+  <Line color="var(--heat)" label="Опалення" value={money(m.heating)} />
   {!noTotals && <><div className="sep" />
   <Totals m={m} noTotal={noTotal} /></>}
 </>;

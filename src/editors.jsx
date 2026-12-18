@@ -68,12 +68,13 @@ export function ReadingEditor({ old, done }) {
   return <>
     <Field id="rDate" label="Дата зняття показників" value={f.date} onChange={set('date')} hint="дд.мм.рррр" bad={!d}
       help={d ? 'Споживання за ' + monthName(periodOf(d)).toLowerCase() : 'Невірна дата'} />
-    <div className="sec" style={{ color: 'var(--light)' }}><Icon n="bolt" /><span style={{ color: 'var(--text)' }}>Світло</span></div>
+    {/* Назви груп — як на «Місячному»: тихий сірий підпис із крапкою кольору категорії */}
+    <div className="group-title sec"><span className="dot" style={{ background: 'var(--light)' }} />Світло</div>
     <div className="pair">
       <Field id="rDay" label="День (1.5.8.2)" value={f.day} onChange={set('day')} num help={help('day')} autoFocus={!old} />
       <Field id="rNight" label="Ніч (1.5.8.1)" value={f.night} onChange={set('night')} num help={help('night')} />
     </div>
-    <div className="sec" style={{ color: 'var(--water)' }}><Icon n="water" /><span style={{ color: 'var(--text)' }}>Вода</span></div>
+    <div className="group-title sec"><span className="dot" style={{ background: 'var(--water)' }} />Вода</div>
     <div className="pair">
       <Field id="rWk" label="Кухня, м³" value={f.wk} onChange={set('wk')} num help={help('wk')} />
       <Field id="rWb" label="Туалет/душ, м³" value={f.wb} onChange={set('wb')} num help={help('wb')} />

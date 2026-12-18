@@ -4,7 +4,7 @@ import * as C from './core.js';
 import * as R from './reminders.js';
 import { r2, money, num, nf0, monthName, monthIdx, dmy, plain, MONTHS, MONTHS_GEN, MONTHS_SHORT } from './core.js';
 import { Icon } from './icons.jsx';
-import { AnimatedNumber, Item, TapCard, Button, IconBtn, Head, Toggle, Breakdown, Line, spring, soft, toast } from './ui.jsx';
+import { AnimatedNumber, Item, TapCard, Button, IconBtn, Head, Toggle, Breakdown, Line, Note, spring, soft, toast } from './ui.jsx';
 import { Chart } from './Chart.jsx';
 
 // Після вдалої синхронізації іконка на мить стає галочкою.
@@ -128,22 +128,22 @@ export function Yearly({ go }) {
       <div className="hint">Торкніться або проведіть пальцем по стовпчиках</div>
       <Chart key={range} rows={chartRows} />
     </Item>
-    <motion.div className="kpis" variants={{ show: { transition: { staggerChildren: 0.06 } } }}>
-      <Kpi label="Найдорожчий місяць" value={st.max ? st.max.utilities : 0} sub={st.max ? monthName(st.max.period) : ''} color="var(--bad)" />
-      <Kpi label="Найдешевший місяць" value={st.min ? st.min.utilities : 0} sub={st.min ? monthName(st.min.period) : ''} color="var(--good)" />
-    </motion.div>
+    {/* Рекорди — карткою-групою, як на «Місячному»: дорожче — корал, дешевше — зелений (ті ж кольори, що й плашка змін) */}
+    <Item className="card group-card">
+      <div className="group-title">Найдорожчий і найдешевший місяць</div>
+      {st.max && <Line color="var(--accent)" label={`▲ ${monthName(st.max.period)}`} value={money(st.max.utilities)} />}
+      {st.min && <Line color="var(--good)" label={`▼ ${monthName(st.min.period)}`} value={money(st.min.utilities)} />}
+    </Item>
     {st.years.length > 0 && <Item>
       <h3>По роках</h3>
       <div className="hint">Торкніться стовпчика року, щоб побачити розбивку</div>
       <Chart rows={C.yearRows(rs)} keyOf={y => y.year} label={y => y.year} title={y => `${y.year} · ${y.count} міс`}
         extra={y => <>
-          <Line label="У середньому за місяць" value={money(y.utilities / y.count)} />
-          <div className="kpis" style={{ marginTop: 12, marginBottom: 0 }}>
-            <Kpi as="div" label={<><span className="dot" style={{ background: 'var(--light)' }} />Світло · середнє на місяць</>} value={y.kwh / y.count}
-              format={v => num(v, 0) + ' кВт·год'} sub={`За рік: ${num(y.kwh, 0)} кВт·год`} />
-            <Kpi as="div" label={<><span className="dot" style={{ background: 'var(--water)' }} />Вода · середнє на місяць</>} value={y.waterM3 / y.count}
-              format={v => num(v, 1) + ' м³'} sub={`За рік: ${num(y.waterM3, 0)} м³`} />
-          </div>
+          {/* Середнє на місяць — як картка «Середнє» на «Місячному»; поруч тихо — скільки за весь рік */}
+          <div className="group-title next">Середнє на місяць</div>
+          <Line color="var(--text)" label="Комуналка" value={money(y.utilities / y.count)} />
+          <Line color="var(--water)" label="Вода" value={`${num(y.waterM3 / y.count, 1)} м³`} />
+          <Line color="var(--light)" label="Світло" value={`${num(y.kwh / y.count, 0)} кВт·год`} />
         </>} />
       <div className="faint tiny" style={{ marginTop: 10 }}>Місяці з позначкою «не враховувати» сюди не входять.</div>
     </Item>}
@@ -289,27 +289,20 @@ export function Settings({ open }) {
   const ts = C.tariffs().reverse();
   const share = C.db.heating.share;
   return <>
-    <Head title="Налаштування" />
+    {/* Без заголовка «Налаштування»: назву вже видно на вкладці внизу, тож картки починаються вище (18.12).
+        Порядок: дані → що показувати → нагадування → тарифи й опалення (рідко міняються). Пункт «Тема» прибрано. */}
     <Section>Синхронізація</Section>
     <SyncCard />
 
-    <Section>Вкладки</Section>
+    <Section>Що показувати</Section>
     <Item className="card group">
       <div className="item">
         <span className="ic"><Icon n="payments" /></span>
         <div className="grow"><Toggle on={C.settings.showSettlements !== false} onChange={v => C.setPref('showSettlements', v)} label="Розрахунки з орендодавцем" /></div>
       </div>
       <div className="item">
-        <span className="ic"><Icon n="water" /></span>
-        <div className="grow">Тема</div>
-        {/* Поки одна тема; далі тут з'явиться матова (і, можливо, нові кольори) */}
-        <select className="time-input" value={C.settings.theme || 'glass'} onChange={e => C.setPref('theme', e.target.value)} aria-label="Тема">
-          <option value="glass">Скло</option>
-        </select>
-      </div>
-      <div className="item">
-        <span className="ic"><Icon n="meter" /></span>
-        <div className="grow">Сума в «Показниках»</div>
+        <span className="ic"><Icon n="speed" /></span>
+        <div className="grow">Сума на плитках</div>
         <select className="time-input" value={C.settings.readingsSum || 'wl'} onChange={e => C.setPref('readingsSum', e.target.value)} aria-label="Сума в Показниках">
           <option value="wl">Вода + світло</option>
           <option value="all">Уся комуналка</option>
@@ -317,6 +310,19 @@ export function Settings({ open }) {
       </div>
     </Item>
 
+    <Section>Нагадування</Section>
+    {R.nativeReminders() ? <AndroidReminders /> : <>
+    <Item className="card group">
+      <a className="item" href={icsHref()} {...(standalone() ? {} : { target: '_blank', rel: 'noopener' })} style={{ color: 'var(--text)', textDecoration: 'none' }}>
+        <span className="ic"><Icon n="calendar" /></span>
+        <div className="grow"><div>Додати в Календар</div><div className="faint small">останній день о 20:00 і 1-ше число о 09:00</div></div>
+        <span className="faint" style={{ width: 20, display: 'grid' }}><Icon n="chevron" /></span>
+      </a>
+      <button className="item muted small" onClick={() => (navigator.clipboard ? navigator.clipboard.writeText(icsUrl()) : Promise.reject()).then(() => toast('Адресу скопійовано — вставте її в Safari'), () => toast(icsUrl()))}>
+        Не відкрилося? Скопіювати адресу для Safari
+      </button>
+    </Item>
+    </>}
     <Section>Тарифи</Section>
     <Item className="card group">
       <AnimatePresence initial={false}>
@@ -349,19 +355,6 @@ export function Settings({ open }) {
     </motion.div>
     <motion.div variants={{ hidden: { opacity: 0 }, show: { opacity: 1 } }} className="hint" style={{ margin: '8px 4px 0' }}>Торкніться місяця: 0 → 50 → 100%.</motion.div>
 
-    <Section>Нагадування</Section>
-    {R.nativeReminders() ? <AndroidReminders /> : <>
-    <Item className="card group">
-      <a className="item" href={icsHref()} {...(standalone() ? {} : { target: '_blank', rel: 'noopener' })} style={{ color: 'var(--text)', textDecoration: 'none' }}>
-        <span className="ic"><Icon n="calendar" /></span>
-        <div className="grow"><div>Додати в Календар</div><div className="faint small">останній день о 20:00 і 1-ше число о 09:00</div></div>
-        <span className="faint" style={{ width: 20, display: 'grid' }}><Icon n="chevron" /></span>
-      </a>
-      <button className="item muted small" onClick={() => (navigator.clipboard ? navigator.clipboard.writeText(icsUrl()) : Promise.reject()).then(() => toast('Адресу скопійовано — вставте її в Safari'), () => toast(icsUrl()))}>
-        Не відкрилося? Скопіювати адресу для Safari
-      </button>
-    </Item>
-    </>}
     <motion.p variants={{ hidden: { opacity: 0 }, show: { opacity: 1 } }} className="faint tiny" style={{ margin: '24px 4px 0' }}>Комуналка 2.4 · дані на пристрої й у вашій Google Таблиці</motion.p>
   </>;
 }

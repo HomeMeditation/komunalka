@@ -1,24 +1,27 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Іконка 2.4 (18.12.2026): палітра застосунку — графітове тло 26→15 з ледь холодним відтінком, кораловий будиночок #FF7F50,
+       блискавка кольору тла. У стилі iOS: один простий знак по центру, м'яке світло зверху, без кольорової заграви.
+       Квадрат без заокруглень — iOS і Android самі обрізають кути. -->
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#36383D"/><stop offset="1" stop-color="#131416"/>
+      <stop offset="0" stop-color="#2C2C2F"/><stop offset="1" stop-color="#0F0F11"/>
     </linearGradient>
-    <radialGradient id="glow" cx="512" cy="600" r="420" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#FF8A2B" stop-opacity=".30"/><stop offset="1" stop-color="#FF8A2B" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="or" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FFB561"/><stop offset="1" stop-color="#FF7417"/>
+    <linearGradient id="coral" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FF9A73"/><stop offset="1" stop-color="#F56E42"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".07"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/>
     </linearGradient>
     <filter id="sh" x="-30%" y="-30%" width="160%" height="160%">
-      <feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#000" flood-opacity=".45"/>
+      <feDropShadow dx="0" dy="14" stdDeviation="20" flood-color="#000" flood-opacity=".40"/>
     </filter>
   </defs>
   <rect width="1024" height="1024" fill="url(#bg)"/>
-  <rect width="1024" height="1024" fill="url(#glow)"/>
+  <rect width="1024" height="1024" fill="url(#sheen)"/>
   <g filter="url(#sh)">
-    <path d="M512 268 L770 492 L712 492 L712 722 Q712 768 666 768 L358 768 Q312 768 312 722 L312 492 L254 492 Z"
-      fill="url(#or)" stroke="url(#or)" stroke-width="44" stroke-linejoin="round"/>
+    <path d="M512 262 L776 490 L716 490 L716 724 Q716 772 668 772 L356 772 Q308 772 308 724 L308 490 L248 490 Z"
+      fill="url(#coral)" stroke="url(#coral)" stroke-width="40" stroke-linejoin="round"/>
   </g>
-  <path d="M512 262 L770 486" stroke="#fff" stroke-opacity=".28" stroke-width="10" stroke-linecap="round" fill="none"/>
-  <path d="M548 468 L428 636 L506 636 L478 742 L604 562 L524 562 Z" fill="#1A1B1E" stroke="#1A1B1E" stroke-width="14" stroke-linejoin="round"/>
+  <path d="M512 256 L776 484" stroke="#fff" stroke-opacity=".30" stroke-width="10" stroke-linecap="round" fill="none"/>
+  <path d="M550 466 L428 636 L508 636 L480 746 L606 560 L526 560 Z" fill="#141416" stroke="#141416" stroke-width="14" stroke-linejoin="round"/>
 </svg>
