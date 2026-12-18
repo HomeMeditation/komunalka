@@ -9,3 +9,9 @@ dist-android
 release
 dist-mac
 src-tauri/target
+
+# Сервер нагадувань: ключі й службові файли лише на цьому Mac
+push-server/.vapid-private.json
+push-server/.vapid-public.txt
+push-server/.dev.vars
+push-server/.wrangler/

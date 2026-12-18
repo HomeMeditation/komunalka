@@ -1,0 +1,18 @@
+# Сервер нагадувань Комуналки (окремий від «Мурмяу»). Розсилає Web Push в останній день місяця і 1-го числа.
+name = "komunalka-push"
+main = "index.js"
+compatibility_date = "2026-06-01"
+workers_dev = true
+
+[triggers]
+crons = ["*/5 * * * *"]   # кожні 5 хв; працює лише в останній день місяця й 1-го числа (за Києвом)
+
+[vars]
+SITE = "https://homemeditation.github.io/komunalka/"
+ORIGINS = "https://homemeditation.github.io,http://localhost:8124,http://localhost:8126,http://localhost:8127"
+VAPID_PUBLIC = "BGJCTrcD_aMU4cbG4bPBTciT2VzTs2QJ_x4sOa0ww8MG2vD66pALoaFXyJSJfPi5x0WWduPzQJ4suba5oA2iZYY"
+# Секрет задається командою wrangler secret put: VAPID_PRIVATE (лежить лише в .vapid-private.json на цьому Mac)
+
+[[kv_namespaces]]
+binding = "KV"
+id = "3007e673fcb94d2fb874181750dfe38f"

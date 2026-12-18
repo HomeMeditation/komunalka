@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import * as C from './core.js';
 import * as R from './reminders.js';
+import * as P from './push.js';
 import { r2, money, num, nf0, monthName, monthIdx, dmy, plain, MONTHS, MONTHS_GEN, MONTHS_SHORT } from './core.js';
 import { Icon } from './icons.jsx';
 import { AnimatedNumber, Item, TapCard, Button, IconBtn, Head, Toggle, Breakdown, Line, Note, spring, soft, toast } from './ui.jsx';
@@ -256,6 +257,41 @@ function SyncCard() {
 }
 
 // Android: сповіщення наприкінці місяця і 1-го числа (див. reminders.js).
+// Нагадування у вебверсії: сповіщення з сервера komunalka-push (як у «Мурмяу»). На iPhone — лише з ярлика на початковому екрані.
+function WebReminders() {
+  const [on, setOn] = useState(null), [busy, setBusy] = useState(false);
+  useEffect(() => { P.isOn().then(setOn); }, []);
+  if (!P.supported()) return null;
+  if (P.needsHomeScreen()) return <div className="item faint small">Щоб отримувати сповіщення, додайте Комуналку на початковий екран: «Поділитися» → «На початковий екран», і відкрийте її звідти.</div>;
+  const toggle = async v => {
+    if (busy) return; setBusy(true);
+    try {
+      if (v) { const r = await P.enable(); setOn(r === 'ok'); if (r === 'denied') toast('Сповіщення заборонені — дозвольте їх у налаштуваннях'); if (r === 'server') toast('Сервер нагадувань не відповів, спробуйте пізніше'); }
+      else { await P.disable(); setOn(false); }
+    } catch (e) { console.error('[push]', e); toast('Не вдалося увімкнути сповіщення'); setOn(await P.isOn()); }
+    setBusy(false);
+  };
+  const TimeRow = ({ k, title, sub }) => (
+    <label className="item">
+      <div className="grow"><div>{title}</div><div className="faint small">{sub}</div></div>
+      <input type="time" className="time-input" value={P.pref(k)} onChange={e => e.target.value && P.setTime(k, e.target.value)} />
+    </label>
+  );
+  return <>
+    <div className="item">
+      <span className="ic"><Icon n="bell" /></span>
+      <div className="grow"><Toggle on={!!on} onChange={toggle} label="Сповіщення на цьому пристрої" /></div>
+    </div>
+    <AnimatePresence initial={false}>
+      {on && <motion.div key="t" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={soft} style={{ overflow: 'hidden' }}>
+        <TimeRow k="remindEvening" title="Останній день місяця" sub="«Завтра 1-ше число»" />
+        <TimeRow k="remindMorning" title="1-ше число" sub="«Час зняти показники»" />
+        <button className="item muted small" onClick={async () => toast(await P.test() ? 'Приклад надіслано' : 'Не вдалося надіслати приклад')}>Надіслати приклад сповіщення</button>
+      </motion.div>}
+    </AnimatePresence>
+  </>;
+}
+
 function AndroidReminders() {
   const [perm, setPerm] = useState(null);
   useEffect(() => { R.permission().then(setPerm); }, []);
@@ -313,6 +349,7 @@ export function Settings({ open }) {
     <Section>Нагадування</Section>
     {R.nativeReminders() ? <AndroidReminders /> : <>
     <Item className="card group">
+      <WebReminders />
       <a className="item" href={icsHref()} {...(standalone() ? {} : { target: '_blank', rel: 'noopener' })} style={{ color: 'var(--text)', textDecoration: 'none' }}>
         <span className="ic"><Icon n="calendar" /></span>
         <div className="grow"><div>Додати в Календар</div><div className="faint small">останній день о 20:00 і 1-ше число о 09:00</div></div>

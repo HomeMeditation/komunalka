@@ -6,6 +6,7 @@ import { useStore, spring, Sheet, Toaster, Dialog, Quiet } from './ui.jsx';
 import { Overview, Yearly, Readings, Settlements, Settings } from './screens.jsx';
 import { ReadingEditor, SettlementEditor, TariffEditor } from './editors.jsx';
 import { initReminders } from './reminders.js';
+import { initPush } from './push.js';
 import { LiquidLens, glassAllowed } from './LiquidLens.jsx';
 // Glisse вантажимо одразу з застосунком: раніше він догружався окремо, і на мить було видно стару панель.
 import GlisseBar from './GlisseBar.jsx';
@@ -205,6 +206,7 @@ export default function App() {
     C.sync();
     if (new URLSearchParams(location.search).has('new')) open('reading');
     initReminders(() => openRef.current('reading')); // Android: торкання сповіщення відкриває форму показників
+    initPush(); // вебверсія: повідомляє серверу нагадувань місяць останніх показників і час
     return () => { window.removeEventListener('popstate', onPop); document.removeEventListener('visibilitychange', onVis); };
   }, []);
   useEffect(() => { document.body.style.overflow = sheet ? 'hidden' : ''; }, [sheet]);
