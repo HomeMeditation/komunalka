@@ -65,7 +65,7 @@ export function Overview({ go }) {
     {head}
     <Item className="card hero">
       <div className="row">
-        <span className="label grow">До сплати</span>
+        <span className="label grow">Орієнтовно до сплати</span>
         {m.exclude && <span className="tag warn">не враховується</span>}
       </div>
       <div className="big"><AnimatedNumber value={m.utilities} duration={1.2} /></div>
