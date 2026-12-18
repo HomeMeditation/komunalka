@@ -154,6 +154,11 @@ export function Yearly({ go }) {
 
 export function Readings({ open }) {
   const rs = C.rows().reverse(), first = C.readings()[0];
+  // Сума на плитці: за замовчуванням «вода + світло» — її знаємо напевно (ОСББ і опалення лише прогноз).
+  // У «Профілі» можна повернути всю комуналку. Червоним — найдорожчий місяць саме за показаною сумою.
+  const wl = (C.settings.readingsSum || 'wl') === 'wl';
+  const sumOf = m => wl ? r2(m.waterCost + m.lightCost) : m.utilities;
+  const top = Math.max(0, ...rs.filter(m => !m.exclude).map(sumOf));
   return <>
     <Head title="Показники" sub="Торкніться місяця, щоб змінити" />
     <AnimatePresence initial={false}>
@@ -166,7 +171,7 @@ export function Readings({ open }) {
                 <span style={{ color: m.waterHigh ? 'var(--warn)' : undefined }}>{num(m.waterM3, 0)} м³</span> · <span style={{ color: m.lightHigh ? 'var(--warn)' : undefined }}>{num(m.kwh, 0)} кВт·год</span>
                 {m.r.note && <> · {m.r.note}</>}</div>
             </div>
-            <div className="b" style={{ fontSize: 16, color: m.isMax ? 'var(--bad)' : 'var(--text)' }}>{money(m.utilities)}</div>
+            <div className="b" style={{ fontSize: 16, color: !m.exclude && sumOf(m) === top ? 'var(--bad)' : 'var(--text)' }}>{money(sumOf(m))}</div>
           </div>
         </TapCard>
       ))}
@@ -300,6 +305,14 @@ export function Settings({ open }) {
         {/* Поки одна тема; далі тут з'явиться матова (і, можливо, нові кольори) */}
         <select className="time-input" value={C.settings.theme || 'glass'} onChange={e => C.setPref('theme', e.target.value)} aria-label="Тема">
           <option value="glass">Скло</option>
+        </select>
+      </div>
+      <div className="item">
+        <span className="ic"><Icon n="meter" /></span>
+        <div className="grow">Сума в «Показниках»</div>
+        <select className="time-input" value={C.settings.readingsSum || 'wl'} onChange={e => C.setPref('readingsSum', e.target.value)} aria-label="Сума в Показниках">
+          <option value="wl">Вода + світло</option>
+          <option value="all">Уся комуналка</option>
         </select>
       </div>
     </Item>

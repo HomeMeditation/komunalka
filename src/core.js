@@ -61,7 +61,7 @@ const hasLS = typeof localStorage !== 'undefined';
 
 export let db = { readings: {}, tariffs: {}, settlements: {}, heating: { share: DEFAULT_SHARE.slice(), updatedAt: 0 } };
 // showSettlements — показувати вкладку «Розрахунки» (налаштування лише цього пристрою).
-export const settings = { url: '', token: '', lastSync: 0, showSettlements: true, theme: 'glass' };
+export const settings = { url: '', token: '', lastSync: 0, showSettlements: true, theme: 'glass', readingsSum: 'wl' };
 
 export function resetDb() { db = { readings: {}, tariffs: {}, settlements: {}, heating: { share: DEFAULT_SHARE.slice(), updatedAt: 0 } }; }
 
