@@ -24,7 +24,7 @@ function PopIcon({ n, on }) {
   );
 }
 
-export default function GlisseBar({ tabs, tab, go }) {
+export default function GlisseBar({ tabs, tab, go, covered }) {
   const wrap = useRef(null);
   const press = useRef(null);          // натискання, яке ще не стало свайпом
   const held = useRef(null);           // палець, під яким лінза набухла
@@ -69,7 +69,7 @@ export default function GlisseBar({ tabs, tab, go }) {
   const click = e => { if (e.isTrusted && e.detail && swallow.current) { swallow.current = false; e.stopPropagation(); e.preventDefault(); } };
 
   return (
-    <div className="nav-wrap glisse-wrap" ref={wrap}
+    <div className={'nav-wrap glisse-wrap' + (covered ? ' covered' : '')} ref={wrap}
       onPointerDownCapture={down} onPointerMoveCapture={move} onPointerUpCapture={up} onPointerCancelCapture={up} onClickCapture={click}>
       <TabBar className="glisse-bar" aria-label="Вкладки" value={tab} onValueChange={go}
         items={tabs.map(([id, label, icon]) => ({ value: id, label, icon: <PopIcon n={icon} on={id === tab} /> }))} />

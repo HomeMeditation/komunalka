@@ -219,10 +219,10 @@ export default function App() {
       {!ptr && <motion.div className="ptr" style={{ y: ptrY, rotate: ptrRot, opacity: ptrOpacity, scale: ptrScale }}><Icon n="sync" /></motion.div>}
       <AnimatePresence>
         {ptr && <motion.div key="ptr" className={'ptr ' + ptr} initial={{ y: 50, scale: 1.12, opacity: 1 }} animate={{ y: 50, scale: 1, opacity: 1 }}
-          exit={{ y: -50, scale: 0.6, opacity: 0, transition: { duration: 0.25 } }} transition={{ type: 'spring', stiffness: 500, damping: 24 }}>
+          exit={{ y: -50, scale: 0.6, opacity: 0, transition: { duration: 0.25 } }} transition={{ type: 'spring', stiffness: 500, damping: 34 }}>
           <AnimatePresence mode="popLayout" initial={false}>
             <motion.span key={ptr} style={{ display: 'grid' }} initial={{ scale: 0.3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.3, opacity: 0, transition: { duration: 0.1 } }} transition={{ type: 'spring', stiffness: 500, damping: 22 }}>
+              exit={{ scale: 0.3, opacity: 0, transition: { duration: 0.1 } }} transition={{ type: 'spring', stiffness: 500, damping: 34 }}>
               {ptr === 'run'
                 ? <span className="spin"><Icon n="sync" /></span>
                 : <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -233,8 +233,11 @@ export default function App() {
         </motion.div>}
       </AnimatePresence>
       {/* Без data-glisse-backdrop: з ним Glisse у Safari перемальовує копію всієї сторінки, і натискання фрізили (18 довгих кадрів проти 0). */}
+      {/* Під відкритим аркушем сторінка відступає (зменшення + затемнення). Анімуємо лише scale й opacity — їх телефон
+          лише зсуває готову картинку. Раніше тут ще анімувався borderRadius (невидимий), і Android щокадру заново
+          малював усю сторінку: відкриття «+ Показники» сильно гальмувало (29 перемальовувань за 1 с). */}
       <motion.div className="depth" style={{ y: pageY }}
-        animate={sheet ? { scale: 0.93, opacity: 0.55, borderRadius: 26 } : { scale: 1, opacity: 1, borderRadius: 0 }}
+        animate={sheet ? { scale: 0.93, opacity: 0.55 } : { scale: 1, opacity: 1 }}
         transition={{ type: 'spring', stiffness: 300, damping: 32 }}>
         {/* Сторінки перемикаються миттєво, без зникання й ковзання. Інакше під склом панелі все рухалось, телефон
             на кожному кадрі заново розмивав і вигинав сторінку під склом, і панель вкладок гальмувала (перевірено на iPhone, 18.12). */}
@@ -255,7 +258,7 @@ export default function App() {
       {/* Тема «Скло» — панель Glisse. Стара панель без Glisse (TabBar) лишається в коді як основа для майбутньої матової теми. */}
       {C.settings.theme === 'classic'
         ? <TabBar tabs={tabs} tab={tab} go={go} />
-        : <GlisseBar tabs={tabs} tab={tab} go={go} />}
+        : <GlisseBar tabs={tabs} tab={tab} go={go} covered={!!sheet} />}
 
       <AnimatePresence>
         {sheet && <Sheet key={sheet.key} title={titleOf(sheet.item)} onClose={close}>

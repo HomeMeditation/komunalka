@@ -48,7 +48,7 @@ export function Chart({ rows, keyOf = monthDefaults.keyOf, label = monthDefaults
           onPointerUp={() => { dragging.current = false; }} onPointerLeave={() => { dragging.current = false; }}>
           <defs>
             <linearGradient id="selg" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="rgba(255,138,43,0)" /><stop offset="1" stopColor="rgba(255,138,43,.16)" />
+              <stop offset="0" stopColor="rgba(255,127,80,0)" /><stop offset="1" stopColor="rgba(255,127,80,.16)" />
             </linearGradient>
           </defs>
           {Array.from({ length: lines + 1 }, (_, i) => {

@@ -23,6 +23,14 @@ if (import.meta.env.MODE === 'mac') {
   document.body.appendChild(bar);
 }
 
+// Android-застосунок: Chrome усередині вміє справжній вигин сторінки під склом Glisse — і малює його щокадру,
+// від чого застосунок сильно гальмував. Вигин вимикаємо (офіційний перемикач Glisse), розмиття лишається.
+// Клас android — щоб підняти нижню панель над системною смугою жестів.
+if (import.meta.env.MODE === 'android') {
+  document.documentElement.setAttribute('data-glisse-refraction', 'off');
+  document.documentElement.classList.add('android');
+}
+
 // В Android-застосунку файли й так лежать усередині, service worker не потрібен.
 if ('serviceWorker' in navigator && import.meta.env.PROD && import.meta.env.MODE !== 'android' && import.meta.env.MODE !== 'mac') navigator.serviceWorker.register(import.meta.env.BASE_URL + 'sw.js').catch(() => {});
 // Просимо браузер не очищати сховище застосунку, коли бракує місця.

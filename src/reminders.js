@@ -38,7 +38,7 @@ export function plan(now = new Date()) {
 
 const toNative = n => ({
   id: n.id, title: n.title, body: n.body, largeBody: n.body, channelId: CHANNEL,
-  smallIcon: 'ic_stat_komunalka', iconColor: '#FF8A2B', extra: { open: 'reading' },
+  smallIcon: 'ic_stat_komunalka', iconColor: '#FF7F50', extra: { open: 'reading' },
   schedule: { at: n.at, allowWhileIdle: true },
 });
 

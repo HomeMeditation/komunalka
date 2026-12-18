@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
-import { motion, AnimatePresence, useMotionValue, useSpring, useMotionTemplate } from 'motion/react';
+import { useEffect, useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import * as C from './core.js';
 import * as R from './reminders.js';
-import { money, num, nf0, monthName, monthIdx, dmy, plain, MONTHS, MONTHS_GEN, MONTHS_SHORT } from './core.js';
+import { r2, money, num, nf0, monthName, monthIdx, dmy, plain, MONTHS, MONTHS_GEN, MONTHS_SHORT } from './core.js';
 import { Icon } from './icons.jsx';
 import { AnimatedNumber, Item, TapCard, Button, IconBtn, Head, Toggle, Breakdown, Line, spring, soft, toast } from './ui.jsx';
 import { Chart } from './Chart.jsx';
@@ -21,22 +21,6 @@ export function SyncButton({ goSettings }) {
   return <IconBtn n={done ? 'check' : 'sync'} onClick={() => C.sync()} label="Синхронізувати" spinning={s === 'run'} className={done ? 'ok' : s === 'err' ? 'err' : ''} />;
 }
 
-// Світло на головній картці йде за пальцем (як відблиск на склі) і пружно повертається.
-function Glow() {
-  const x = useMotionValue(78), y = useMotionValue(-10);
-  const sx = useSpring(x, { stiffness: 120, damping: 20 }), sy = useSpring(y, { stiffness: 120, damping: 20 });
-  const bg = useMotionTemplate`radial-gradient(320px circle at ${sx}% ${sy}%, rgba(var(--accent-rgb), .20), transparent 60%)`;
-  const ref = useRef(null);
-  useEffect(() => {
-    const card = ref.current.parentElement;
-    const move = e => { const r = card.getBoundingClientRect(); x.set((e.clientX - r.left) / r.width * 100); y.set((e.clientY - r.top) / r.height * 100); };
-    const reset = () => { x.set(78); y.set(-10); };
-    const ev = [['pointermove', move], ['pointerdown', move], ['pointerleave', reset], ['pointerup', reset], ['pointercancel', reset]];
-    ev.forEach(([n, f]) => card.addEventListener(n, f));
-    return () => ev.forEach(([n, f]) => card.removeEventListener(n, f));
-  }, []);
-  return <motion.div ref={ref} className="glow-layer" style={{ background: bg }} />;
-}
 const subColor = () => C.syncState.s === 'err' ? 'var(--bad)' : undefined;
 
 const KV = ({ l, v, c }) => <div className="row" style={{ padding: '4px 0' }}><span className="grow muted">{l}</span><span className="b" style={{ color: c || 'var(--text)' }}>{v}</span></div>;
@@ -61,32 +45,67 @@ const Kpi = ({ label, value, sub, color, format, as: Box = Item }) => (
   </Box>
 );
 
+// «Барабан» лічильника: показник у клітинках, як на справжньому лічильнику. Усі цифри однакові —
+// виділена остання цифра збивала з толку («що це?»), 18.12.
+function Meter({ label, value, used }) {
+  const d = String(Math.max(0, Math.floor(Number(value) || 0))).padStart(5, '0');
+  return <div className="meter"><span className="lbl">{label}</span>{used && <span className="used">{used}</span>}
+    <span className="drum" aria-label={`${label}: ${d}`}>{[...d].map((c, i) => <b key={i}>{c}</b>)}</span></div>;
+}
+
 export function Overview({ go }) {
   const rs = C.rows(), st = C.stats(rs);
   const sub = C.syncText() || (st ? 'Показники від ' + dmy(st.last.r.date) : '');
-  const head = <Head title="Місячний" sub={sub} subColor={subColor()}>{!C.syncConfigured() && <SyncButton goSettings={() => go('settings')} />}</Head>;
+  // Заголовок екрана — сам місяць («Жовтень 2026»); «Місячний» лишається лише як назва вкладки (18.12).
+  const head = <Head title={st ? monthName(st.last.period) : 'Місячний'} sub={sub} subColor={subColor()}>{!C.syncConfigured() && <SyncButton goSettings={() => go('settings')} />}</Head>;
   if (!st) return <>{head}<Empty go={go} /></>;
-  const m = st.last;
+  const m = st.last, pr = st.prev?.r;
   const delta = st.prev && st.prev.utilities > 0 ? (m.utilities - st.prev.utilities) / st.prev.utilities * 100 : null;
   return <>
     {head}
     <Item className="card hero">
-      <Glow />
       <div className="row">
-        <span className="label grow">Комуналка · {monthName(m.period).toLowerCase()}</span>
+        <span className="label grow">До сплати</span>
         {m.exclude && <span className="tag warn">не враховується</span>}
       </div>
       <div className="big"><AnimatedNumber value={m.utilities} duration={1.2} /></div>
-      {delta != null && <motion.span className="delta" style={{ color: delta > 0 ? 'var(--bad)' : 'var(--good)' }}
-        initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} transition={{ ...spring, delay: 0.5 }}>
-        {delta >= 0 ? '▲' : '▼'} {nf0.format(Math.abs(delta))}% від {MONTHS_GEN[monthIdx(st.prev.period)]}
-      </motion.span>}
-      <div style={{ marginTop: 14 }}><Breakdown m={m} /></div>
+      {/* Сума місяця показана один раз — великою цифрою; оренда — тихим рядком поруч зі зміною до минулого місяця. */}
+      <div className="hero-meta">
+        {m.rent > 0 && <span className="with-rent">з орендою {money(m.withRent)}</span>}
+        {delta != null && <span className={'delta ' + (delta > 0 ? 'up' : 'down')}>
+          {delta >= 0 ? '▲' : '▼'} {nf0.format(Math.abs(delta))}% від {MONTHS_GEN[monthIdx(st.prev.period)]}
+        </span>}
+      </div>
     </Item>
-    <motion.div className="kpis" variants={{ show: { transition: { staggerChildren: 0.06 } } }}>
-      <Kpi label="Середнє за 12 міс." value={st.avg12} sub={`${num(st.avgKwh12, 0)} кВт·год · ${num(st.avgWater12, 1)} м³`} />
-      <Kpi label="За місяць" value={m.utilities} sub={`${monthName(m.period).toLowerCase()} · без оренди`} />
-    </motion.div>
+    {/* Структура «квитанції» (варіант А, 18.12): точні суми за лічильниками окремо від прогнозу,
+        у кожної групи своя картка й назва; «Вода + світло» — підсумок першої групи. */}
+    <Item className="card group-card">
+      <div className="group-title">За лічильниками</div>
+      <Line color="var(--water)" label={`Вода · ${num(m.waterM3, 0)} м³`} value={money(m.waterCost)} />
+      <Line color="var(--light)" label={`Світло · ${num(m.kwhDay, 0)} + ${num(m.kwhNight, 0)} кВт·год`} value={money(m.lightCost)} />
+      {/* Підсумок групи — тихим підписом, як «з орендою» в головній плитці (18.12) */}
+      <div className="group-note"><span>вода + світло</span><span>{money(r2(m.waterCost + m.lightCost))}</span></div>
+    </Item>
+    <Item className="card group-card">
+      <div className="group-title row"><span className="grow">Показники лічильників</span><span className="faint">{dmy(m.r.date)}</span></div>
+      <Meter label="День" value={m.r.day} used={`+${num(m.kwhDay, 0)}`} />
+      <Meter label="Ніч" value={m.r.night} used={`+${num(m.kwhNight, 0)}`} />
+      <Meter label="Кухня" value={m.r.wk} used={pr && `+${num(m.r.wk - pr.wk, 0)}`} />
+      <Meter label="Душ" value={m.r.wb} used={pr && `+${num(m.r.wb - pr.wb, 0)}`} />
+    </Item>
+    <Item className="card group-card">
+      <div className="group-title">Прогноз</div>
+      <Line color="var(--osbb)" label="ОСББ" value={money(m.osbb)} />
+      <Line color="var(--heat)" label="Опалення" value={money(m.heating)} />
+    </Item>
+    {/* Середнє — такою ж карткою-групою, як решта «квитанції» (окрема плитка виглядала неохайно, 18.12) */}
+    <Item className="card group-card">
+      <div className="group-title">Середнє за 12 місяців</div>
+      {/* Крапка «Комуналки» — нейтральна світла: середнє це довідка, не сигнал «дорожче/дешевше», і це сума всіх категорій */}
+      <Line color="var(--text)" label="Комуналка" value={money(st.avg12)} />
+      <Line color="var(--water)" label="Вода" value={`${num(st.avgWater12, 1)} м³`} />
+      <Line color="var(--light)" label="Світло" value={`${num(st.avgKwh12, 0)} кВт·год`} />
+    </Item>
   </>;
 }
 
@@ -330,6 +349,6 @@ export function Settings({ open }) {
       </button>
     </Item>
     </>}
-    <motion.p variants={{ hidden: { opacity: 0 }, show: { opacity: 1 } }} className="faint tiny" style={{ margin: '24px 4px 0' }}>Комуналка 2.3 · дані на пристрої й у вашій Google Таблиці</motion.p>
+    <motion.p variants={{ hidden: { opacity: 0 }, show: { opacity: 1 } }} className="faint tiny" style={{ margin: '24px 4px 0' }}>Комуналка 2.4 · дані на пристрої й у вашій Google Таблиці</motion.p>
   </>;
 }

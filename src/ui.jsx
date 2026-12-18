@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useSyncExternalStore, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useSyncExternalStore, useState } from 'react';
 import { motion, animate, useMotionValue, useTransform, AnimatePresence, useDragControls } from 'motion/react';
 import { subscribe, getVersion, money, num, r2 } from './core.js';
 import { Icon } from './icons.jsx';
@@ -49,18 +49,16 @@ export const Item = ({ className = 'card', children, ...p }) => <motion.div vari
 
 export const TapCard = ({ children, onClick, style, className = '' }) => (
   <motion.div variants={itemV} layout="position" className={'card tap ' + className} style={style} onClick={onClick}
-    whileTap={{ scale: 0.975 }} whileHover={{ y: -2 }} transition={spring}
+    whileTap={{ scale: 0.975 }} transition={spring}
     exit={{ opacity: 0, x: -60, height: 0, marginBottom: 0, paddingTop: 0, paddingBottom: 0, transition: { duration: 0.28 } }}>
     {children}
   </motion.div>
 );
 
-export function Button({ icon, children, onClick, kind = '', shine, style, href, ...p }) {
+export function Button({ icon, children, onClick, kind = '', style, href, ...p }) {
   const Comp = href ? motion.a : motion.button;
   return (
     <Comp className={'btn ' + kind} onClick={onClick} href={href} style={style} whileTap={{ scale: 0.96 }} transition={spring} {...p}>
-      {shine && <motion.span className="shine" initial={{ x: '-120%' }} animate={{ x: '120%' }}
-        transition={{ duration: 1.1, delay: 0.5, ease: 'easeInOut' }} />}
       {icon && <Icon n={icon} />}{children}
     </Comp>
   );
@@ -102,14 +100,14 @@ export const Totals = ({ m, noTotal }) => <>
 export const PARTS = [['waterCost', 'var(--water)', 'Вода'], ['lightCost', 'var(--light)', 'Світло'], ['osbb', 'var(--osbb)', 'ОСББ'], ['heating', 'var(--heat)', 'Опалення']];
 
 // Вода і світло — за лічильниками (точні суми), ОСББ і опалення — прогноз. Тому підсумок «вода + світло» окремо.
-export const Breakdown = ({ m, noTotal }) => <>
+export const Breakdown = ({ m, noTotal, noTotals }) => <>
   <Line color="var(--water)" label={`Вода · ${num(m.waterM3, 0)} м³`} value={money(m.waterCost)} />
   <Line color="var(--light)" label={`Світло · ${num(m.kwhDay, 0)} + ${num(m.kwhNight, 0)} кВт·год`} value={money(m.lightCost)} />
   <Line label="Разом вода + світло" value={money(r2(m.waterCost + m.lightCost))} cls="sub" />
   <Line color="var(--osbb)" label="ОСББ (прогноз)" value={money(m.osbb)} />
   <Line color="var(--heat)" label="Опалення (прогноз)" value={money(m.heating)} />
-  <div className="sep" />
-  <Totals m={m} noTotal={noTotal} />
+  {!noTotals && <><div className="sep" />
+  <Totals m={m} noTotal={noTotal} /></>}
 </>;
 
 // Кольорова смужка-розбивка: частки води, світла, ОСББ, опалення.
@@ -127,14 +125,25 @@ export function Stack({ m, className = 'stack', delay = 0 }) {
 
 // ---------- Поля форм ----------
 
-export const Field = ({ id, label, value, onChange, num: isNum, hint, help, bad, autoFocus }) => (
+// Курсор у перше поле ставимо лише тоді, коли аркуш уже виїхав (FOCUS_DELAY): інакше на Android клавіатура
+// відкривалась посеред анімації, стискала екран, і телефон щокадру перераховував усю сторінку — сильне гальмування.
+const FOCUS_DELAY = 450;
+export function Field({ id, label, value, onChange, num: isNum, hint, help, bad, autoFocus }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!autoFocus) return;
+    const t = setTimeout(() => ref.current?.focus({ preventScroll: true }), FOCUS_DELAY);
+    return () => clearTimeout(t);
+  }, []);
+  return (
   <div className="field">
     <label htmlFor={id}>{label}</label>
-    <input id={id} value={value} onChange={e => onChange(e.target.value)} inputMode={isNum ? 'decimal' : undefined} placeholder={hint}
-      autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} className={bad ? 'bad' : ''} autoFocus={autoFocus} />
+    <input ref={ref} id={id} value={value} onChange={e => onChange(e.target.value)} inputMode={isNum ? 'decimal' : undefined} placeholder={hint}
+      autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} className={bad ? 'bad' : ''} />
     {help != null && <div className="help">{help}</div>}
   </div>
-);
+  );
+}
 
 export const Toggle = ({ on, onChange, label }) => (
   <div className="switch"><span className="grow">{label}</span>

@@ -82,7 +82,7 @@ export function ReadingEditor({ old, done }) {
     <Toggle on={f.ex} onChange={set('ex')} label="Не враховувати в підсумках" />
     <Field id="rNote" label="Примітка" value={f.note} onChange={set('note')} hint="наприклад: були у відпустці" />
     <Err text={err} />
-    <Button icon="check" shine onClick={save}>Зберегти</Button>
+    <Button icon="check" onClick={save}>Зберегти</Button>
     {old && <Button kind="danger" icon="trash" style={{ marginTop: 6 }} onClick={() => remove(C.db.readings, old, 'показники', 'Показники видалено', done)}>Видалити</Button>}
   </>;
 }
@@ -132,7 +132,7 @@ export function SettlementEditor({ old, done }) {
     <Calc k={ck}>{calc}</Calc>
     <Field id="sNote" label="Примітка" value={f.note} onChange={set('note')} />
     <Err text={err} />
-    <Button icon="check" shine onClick={save}>Зберегти</Button>
+    <Button icon="check" onClick={save}>Зберегти</Button>
     {old && <Button kind="danger" icon="trash" style={{ marginTop: 6 }} onClick={() => remove(C.db.settlements, old, 'запис', 'Запис видалено', done)}>Видалити</Button>}
   </>;
 }
@@ -170,7 +170,7 @@ export function TariffEditor({ old, done }) {
     <Field id="tHeat" label="Опалення за повний місяць, ₴ (прогноз)" value={f.heat} onChange={set('heat')} num help="Множиться на частку опалення місяця" />
     <Field id="tRent" label="Оренда, ₴ / міс" value={f.rent} onChange={set('rent')} num />
     <Err text={err} />
-    <Button icon="check" shine onClick={save}>Зберегти</Button>
+    <Button icon="check" onClick={save}>Зберегти</Button>
     {old && ts.length > 1 && <Button kind="danger" icon="trash" style={{ marginTop: 6 }} onClick={() => remove(C.db.tariffs, old, 'тариф', 'Тариф видалено', done)}>Видалити</Button>}
   </>;
 }
