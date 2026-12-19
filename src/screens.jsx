@@ -219,12 +219,6 @@ export function Settlements({ open }) {
 
 // ---------------- Налаштування ----------------
 
-// Застосунок з головного екрана iPhone відкриває посилання у вбудованому вікні, яке не вміє
-// передавати .ics у Календар. Схема x-safari-https:// (iOS 17+) відкриває файл у звичайному Safari.
-const standalone = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
-const icsUrl = () => new URL('reminders.ics', location.href).href;
-const icsHref = () => standalone() && /iPhone|iPad|iPod/.test(navigator.userAgent) ? 'x-safari-' + icsUrl() : 'reminders.ics';
-
 function SyncCard() {
   const configured = C.syncConfigured();
   const [edit, setEdit] = useState(!configured);
@@ -259,10 +253,10 @@ function SyncCard() {
 // Android: сповіщення наприкінці місяця і 1-го числа (див. reminders.js).
 // Нагадування у вебверсії: сповіщення з сервера komunalka-push (як у «Мурмяу»). На iPhone — лише з ярлика на початковому екрані.
 function WebReminders() {
-  const [on, setOn] = useState(null), [busy, setBusy] = useState(false);
+  const [on, setOn] = useState(P.wasOn), [busy, setBusy] = useState(false); // стан відомий одразу: рядки часу не «виростають» під скляною панеллю
   useEffect(() => { P.isOn().then(setOn); }, []);
-  if (!P.supported()) return null;
   if (P.needsHomeScreen()) return <div className="item faint small">Щоб отримувати сповіщення, додайте Комуналку на початковий екран: «Поділитися» → «На початковий екран», і відкрийте її звідти.</div>;
+  if (!P.supported()) return <div className="item faint small">Тут сповіщення недоступні. Увімкніть їх на телефоні.</div>;
   const toggle = async v => {
     if (busy) return; setBusy(true);
     try {
@@ -271,7 +265,7 @@ function WebReminders() {
     } catch (e) { console.error('[push]', e); toast('Не вдалося увімкнути сповіщення'); setOn(await P.isOn()); }
     setBusy(false);
   };
-  const TimeRow = ({ k, title, sub }) => (
+  const timeRow = (k, title, sub) => (
     <label className="item">
       <div className="grow"><div>{title}</div><div className="faint small">{sub}</div></div>
       <input type="time" className="time-input" value={P.pref(k)} onChange={e => e.target.value && P.setTime(k, e.target.value)} />
@@ -282,13 +276,11 @@ function WebReminders() {
       <span className="ic"><Icon n="bell" /></span>
       <div className="grow"><Toggle on={!!on} onChange={toggle} label="Сповіщення на цьому пристрої" /></div>
     </div>
-    <AnimatePresence initial={false}>
-      {on && <motion.div key="t" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={soft} style={{ overflow: 'hidden' }}>
-        <TimeRow k="remindEvening" title="Останній день місяця" sub="«Завтра 1-ше число»" />
-        <TimeRow k="remindMorning" title="1-ше число" sub="«Час зняти показники»" />
-        <button className="item muted small" onClick={async () => toast(await P.test() ? 'Приклад надіслано' : 'Не вдалося надіслати приклад')}>Надіслати приклад сповіщення</button>
-      </motion.div>}
-    </AnimatePresence>
+    {on && <>
+      {timeRow('remindEvening', 'Останній день місяця', '«Завтра 1-ше число»')}
+      {timeRow('remindMorning', '1-ше число', '«Час зняти показники»')}
+      <button className="item muted small" onClick={async () => toast(await P.test() ? 'Приклад надіслано' : 'Не вдалося надіслати приклад')}>Надіслати приклад сповіщення</button>
+    </>}
   </>;
 }
 
@@ -326,11 +318,11 @@ export function Settings({ open }) {
   const share = C.db.heating.share;
   return <>
     {/* Без заголовка «Налаштування»: назву вже видно на вкладці внизу, тож картки починаються вище (18.12).
-        Порядок: дані → що показувати → нагадування → тарифи й опалення (рідко міняються). Пункт «Тема» прибрано. */}
+        Порядок: дані → відображення → нагадування → тарифи й опалення (рідко міняються). Пункт «Тема» прибрано. */}
     <Section>Синхронізація</Section>
     <SyncCard />
 
-    <Section>Що показувати</Section>
+    <Section>Відображення</Section>
     <Item className="card group">
       <div className="item">
         <span className="ic"><Icon n="payments" /></span>
@@ -347,19 +339,8 @@ export function Settings({ open }) {
     </Item>
 
     <Section>Нагадування</Section>
-    {R.nativeReminders() ? <AndroidReminders /> : <>
-    <Item className="card group">
-      <WebReminders />
-      <a className="item" href={icsHref()} {...(standalone() ? {} : { target: '_blank', rel: 'noopener' })} style={{ color: 'var(--text)', textDecoration: 'none' }}>
-        <span className="ic"><Icon n="calendar" /></span>
-        <div className="grow"><div>Додати в Календар</div><div className="faint small">останній день о 20:00 і 1-ше число о 09:00</div></div>
-        <span className="faint" style={{ width: 20, display: 'grid' }}><Icon n="chevron" /></span>
-      </a>
-      <button className="item muted small" onClick={() => (navigator.clipboard ? navigator.clipboard.writeText(icsUrl()) : Promise.reject()).then(() => toast('Адресу скопійовано — вставте її в Safari'), () => toast(icsUrl()))}>
-        Не відкрилося? Скопіювати адресу для Safari
-      </button>
-    </Item>
-    </>}
+    {R.nativeReminders() ? <AndroidReminders /> : <Item className="card group"><WebReminders /></Item>}
+
     <Section>Тарифи</Section>
     <Item className="card group">
       <AnimatePresence initial={false}>

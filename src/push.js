@@ -26,7 +26,9 @@ async function current() {
   const reg = await navigator.serviceWorker.getRegistration();
   return reg ? reg.pushManager.getSubscription() : null;
 }
-export async function isOn() { return Notification.permission === 'granted' && !!(await current()); }
+// Останній відомий стан без очікування — щоб «Профіль» одразу малювався правильно.
+export const wasOn = () => 'Notification' in window && Notification.permission === 'granted' && !!localStorage.getItem(LS);
+export async function isOn() { return supported() && Notification.permission === 'granted' && !!(await current()); }
 
 // Увімкнути: дозвіл (натискає користувач) → підписка → сервер.
 export async function enable() {
